@@ -34,6 +34,7 @@ CAPTURE ANYTHING
 • Window capture: click a window to capture it on its own, even the parts hidden behind other windows, with transparent corners
 • Full-screen capture of the display under your pointer
 • Custom global shortcuts for each mode
+• Open any existing image too: pick a file, paste from the clipboard or drop it on the menu bar icon
 
 PIXEL-PERFECT SELECTION
 • The screen freezes the moment you press the shortcut, so menus, tooltips and hover states stay put
@@ -70,9 +71,9 @@ Words already in the name and subtitle are indexed on their own, so they aren't 
 
 screen capture,markup,annotate,snip,snipping,screen grab,arrow,highlight,pixelate,blur,clipboard
 
-## What's New (1.1)
+## What's New (1.2)
 
-Ready to post: pick an aspect ratio in the editor (16:9, 1:1, 4:5 or 9:16) and your screenshot fits X, LinkedIn, Instagram or stories without being cropped. The screenshot stays centred, and your choice is remembered for the next capture.
+Beautify any image, not just new captures. Choose Open Image… in the menu bar (Command-O), paste with Open from Clipboard, or drop image files on the menu bar icon. PNG, JPEG, HEIC, TIFF, GIF and WebP are supported, Retina images open at their real on-screen size, and opened images show up in Recent Captures.
 
 ## App Review Information
 
@@ -87,6 +88,7 @@ To test:
 2. macOS asks for Screen Recording permission. Allow Glance in System Settings > Privacy & Security > Screen & System Audio Recording, then reopen the app if macOS asks.
 3. Drag to select an area, or click a window to capture it. The editor opens.
 4. Use the toolbar to add arrows, text and other annotations, then click Copy or Save.
+5. To edit an existing image, choose "Open Image…" in the menu and pick any PNG or JPEG, or drop an image file on the menu bar icon. Files are only read when the user picks or drops them.
 
 Screen Recording is used only to capture the screen when the user asks for a screenshot. The app has no network access and collects no data.
 
