@@ -181,8 +181,15 @@ final class EditorModel {
         guard let frame = selectionFrame else { return [] }
         return annotation.handles.map { ($0, frame.point(for: $0)) }
     }
-    /// Whether annotations changed since the editor opened.
+    /// Whether annotations changed since the editor opened or were last exported
+    /// while the editor stayed open (dragged out).
     private(set) var hasAnnotationChanges = false
+
+    /// The current annotations left the editor (e.g. dragged into another app),
+    /// so closing it now loses nothing worth asking about.
+    func markAnnotationsExported() {
+        hasAnnotationChanges = false
+    }
 
     /// Applies a mouse interaction on the canvas.
     ///

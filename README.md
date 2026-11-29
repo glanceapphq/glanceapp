@@ -18,7 +18,7 @@
 - 🔍 **Pixel-perfect selection** — magnifier loupe, crosshair and snapping to window edges
 - 🎨 **Presentation-ready in one step** — gradient backgrounds, aspect ratio presets for social posts, padding, rounded corners and a soft shadow
 - ✏️ **Markup tools** — arrows, boxes, text, numbered steps and pixelation for sensitive data
-- 📋 **Copy or save** — Retina-resolution PNG to the clipboard, Downloads or any folder you choose
+- 📋 **Copy, save or drag** — Retina-resolution PNG to the clipboard, Downloads, any folder you choose, or dragged straight into another app
 - 🕘 **Recent captures** — reopen any of your last 10 screenshots, annotations included
 - 🔒 **Private by design** — no accounts, no cloud, no network access
 
@@ -97,6 +97,7 @@
 **Paste it anywhere in a second.**
 
 - **Copy (⌘C)** — puts the finished image on the clipboard (PNG + TIFF, so it pastes into every app).
+- **Drag it out** — drag the thumbnail next to Copy straight into a post, Slack, Mail, Notes or Figma. Drop it on Finder or the Desktop to get a full-resolution PNG, named like a saved screenshot. The editor stays open, so you can drag again somewhere else.
 - **Save (⌘S)** — writes a PNG to Downloads or any folder you choose in Settings (Desktop included), named like macOS does (`Screenshot 2026-11-07 at 15.04.32.png`). Existing files are never overwritten.
 - **Retina-sharp** — exports at the full resolution of your display, with correct DPI so images open at their on-screen size.
 - **Transparent PNGs** — choose the "None" background to keep transparency, shadow included.
@@ -162,6 +163,7 @@ Both can be changed in **Settings → Shortcuts**.
 | ⌘Z / ⇧⌘Z | Undo / Redo |
 | ⌘C | Copy to clipboard and close |
 | ⌘S | Save PNG and close |
+| Drag the thumbnail | Drop the image into another app or Finder (editor stays open) |
 | ⌘+ / ⌘− / ⌘0 / ⌘1 | Zoom in / out / fit / actual size |
 | Esc | Deselect |
 | ⌘W | Close editor |

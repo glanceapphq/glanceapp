@@ -39,7 +39,7 @@ final class EditorWindowController: NSObject, NSWindowDelegate {
 
         let alert = NSAlert()
         alert.messageText = "Discard your changes?"
-        alert.informativeText = "Your annotations haven't been copied or saved."
+        alert.informativeText = "Your annotations haven't been copied, saved or dragged out."
         alert.addButton(withTitle: "Discard")
         alert.addButton(withTitle: "Cancel")
         alert.buttons.first?.hasDestructiveAction = true
@@ -63,6 +63,28 @@ final class EditorWindowController: NSObject, NSWindowDelegate {
     /// Saves the rendered composition as PNG and closes the editor.
     func save() {
         export { image in try exportService.save(image) }
+    }
+
+    /// Renders the composition for dragging into another app. The editor stays open,
+    /// so the image can be dragged again; errors are reported on the window.
+    func makeDragPayload() -> EditorDragPayload? {
+        // End text editing first so text still being typed is committed and included.
+        window?.makeFirstResponder(nil)
+        do {
+            let image = try renderService.render(model)
+            guard let preview = NSImage(data: image.pngData) else { throw RenderError.renderingFailed }
+            return EditorDragPayload(item: exportService.dragItem(for: image), image: preview)
+        } catch {
+            presentError(error)
+            return nil
+        }
+    }
+
+    /// A dropped image counts as exported: closing afterwards shouldn't warn about unsaved annotations.
+    func dragEnded(dropped: Bool) {
+        if dropped {
+            model.markAnnotationsExported()
+        }
     }
 
     func windowWillClose(_ notification: Notification) {
@@ -128,7 +150,9 @@ final class EditorWindowController: NSObject, NSWindowDelegate {
         let actions = EditorActions(
             close: { [weak self] in self?.requestClose() },
             copy: { [weak self] in self?.copy() },
-            save: { [weak self] in self?.save() }
+            save: { [weak self] in self?.save() },
+            makeDragPayload: { [weak self] in self?.makeDragPayload() },
+            dragEnded: { [weak self] dropped in self?.dragEnded(dropped: dropped) }
         )
         let editor = NSHostingView(rootView: EditorView(model: model, actions: actions))
         editor.frame = background.bounds
