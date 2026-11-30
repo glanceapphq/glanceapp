@@ -45,6 +45,7 @@ final class CaptureHistoryEntry: Identifiable {
     var document: EditorDocument?
 
     private let scale: CGFloat
+    private let isWindowCapture: Bool
     /// The full image, kept only until compression finishes.
     private var image: CGImage?
     private var pngData: Data?
@@ -52,6 +53,7 @@ final class CaptureHistoryEntry: Identifiable {
     init(screenshot: Screenshot) {
         size = screenshot.size
         scale = screenshot.scale
+        isWindowCapture = screenshot.isWindowCapture
         thumbnail = Self.makeThumbnail(of: screenshot)
         image = screenshot.image
         compress(screenshot.image)
@@ -63,13 +65,13 @@ final class CaptureHistoryEntry: Identifiable {
     /// The captured screenshot, decompressed if needed.
     var screenshot: Screenshot? {
         if let image {
-            return Screenshot(image: image, scale: scale)
+            return Screenshot(image: image, scale: scale, isWindowCapture: isWindowCapture)
         }
         guard let pngData,
               let source = CGImageSourceCreateWithData(pngData as CFData, nil),
               let image = CGImageSourceCreateImageAtIndex(source, 0, nil)
         else { return nil }
-        return Screenshot(image: image, scale: scale)
+        return Screenshot(image: image, scale: scale, isWindowCapture: isWindowCapture)
     }
 
     // MARK: - Private

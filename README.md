@@ -16,7 +16,7 @@
 - 🖼️ **Any image, not just captures** — open a file, paste from the clipboard or drop an image on the menu bar icon
 - 🧊 **Frozen screen** — menus, tooltips and hover states stay put while you select
 - 🔍 **Pixel-perfect selection** — magnifier loupe, crosshair and snapping to window edges
-- 🎨 **Presentation-ready in one step** — gradient backgrounds, aspect ratio presets for social posts, padding, rounded corners and a soft shadow
+- 🎨 **Presentation-ready in one step** — gradient backgrounds, aspect ratio presets for social posts, macOS window frames, padding, rounded corners and a soft shadow
 - ✏️ **Markup tools** — arrows, boxes, text, numbered steps and pixelation for sensitive data
 - 📋 **Copy or save** — Retina-resolution PNG to the clipboard, Downloads or any folder you choose
 - 🕘 **Recent captures** — reopen any of your last 10 screenshots, annotations included
@@ -63,8 +63,9 @@
 - **Background presets** — 6 hand-picked gradients (Violet, Sky, Mint, Peach, Rose, Midnight), plain white, or transparent.
 - **Aspect ratio presets** — Auto, 16:9 (X, LinkedIn, YouTube), 1:1, 4:5 (portrait posts) or 9:16 (stories), so feeds never crop your image. The screenshot stays centred and the background fills the extra space.
 - **Adjustable padding** (0–160 pt) and **rounded corners** (0–32 pt).
+- **Window frame** — wrap any capture in a light or dark macOS window, with traffic lights and an optional title (e.g. a file name). The title bar sits above the screenshot, so nothing is covered.
 - **Soft drop shadow** that makes the screenshot float above the background.
-- **Remembers your style** — your background, aspect ratio, padding, corners and colour carry over to the next screenshot. One click resets to defaults.
+- **Remembers your style** — your background, aspect ratio, padding, corners, frame and colour carry over to the next screenshot (the frame title stays with its image). One click resets to defaults.
 - **What you see is what you export** — the editor and the exported image are rendered by the same view, pixel for pixel.
 
 ### Mark it up

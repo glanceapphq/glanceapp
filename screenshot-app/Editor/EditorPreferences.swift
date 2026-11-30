@@ -7,6 +7,7 @@ struct EditorPreferences: Equatable {
     var background: CanvasBackground = .violet
     var annotationColor: AnnotationColor = .red
     var aspectRatio: CanvasAspectRatio = .auto
+    var windowFrame: WindowFrameStyle = .none
 
     static let defaults = EditorPreferences()
 
@@ -16,6 +17,7 @@ struct EditorPreferences: Equatable {
         static let background = "editor.background"
         static let annotationColor = "editor.annotationColor"
         static let aspectRatio = "editor.aspectRatio"
+        static let windowFrame = "editor.windowFrame"
     }
 
     /// Reads saved preferences, falling back to defaults for missing or invalid values.
@@ -36,6 +38,9 @@ struct EditorPreferences: Equatable {
         if let aspectRatio = store.string(forKey: Key.aspectRatio).flatMap(CanvasAspectRatio.init) {
             preferences.aspectRatio = aspectRatio
         }
+        if let windowFrame = store.string(forKey: Key.windowFrame).flatMap(WindowFrameStyle.init) {
+            preferences.windowFrame = windowFrame
+        }
         return preferences
     }
 
@@ -45,6 +50,7 @@ struct EditorPreferences: Equatable {
         store.set(background.rawValue, forKey: Key.background)
         store.set(annotationColor.rawValue, forKey: Key.annotationColor)
         store.set(aspectRatio.rawValue, forKey: Key.aspectRatio)
+        store.set(windowFrame.rawValue, forKey: Key.windowFrame)
     }
 }
 

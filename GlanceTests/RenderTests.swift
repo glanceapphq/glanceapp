@@ -13,6 +13,39 @@ final class RenderTests: XCTestCase {
         XCTAssertEqual(TestImage.pixel(of: image, x: 1, y: 1)[3], 255, "background is opaque")
     }
 
+    func testWindowFrameIsExported() throws {
+        let model = EditorModel.blank(store: makeIsolatedDefaults())
+        model.background = .none
+        model.cornerRadius = 0
+        let unframed = try XCTUnwrap(TestImage.decodePNG(try RenderService().render(model).pngData))
+
+        for frame in [WindowFrameStyle.light, .dark] {
+            model.windowFrame = frame
+            model.frameTitle = "Title"
+            let image = try XCTUnwrap(TestImage.decodePNG(try RenderService().render(model).pngData))
+            XCTAssertEqual(image.width, unframed.width, "\(frame)")
+            XCTAssertEqual(image.height, unframed.height + Int(WindowFrameStyle.titleBarHeight * 2), "\(frame)")
+
+            // Right end of the bar: plain bar colour, away from the lights and the title.
+            let frameRect = model.layout.frameRect
+            let bar = TestImage.pixel(of: image, x: Int((frameRect.maxX - 4) * 2), y: Int((frameRect.minY + 6) * 2))
+            XCTAssertEqual(bar[3], 255, "\(frame): bar is opaque")
+            if frame == .light {
+                XCTAssertGreaterThan(bar[0], 200, "\(frame): light bar")
+            } else {
+                XCTAssertLessThan(bar[0], 80, "\(frame): dark bar")
+            }
+
+            // First traffic light is red.
+            let lightCenter = CGPoint(
+                x: frameRect.minX + WindowTitleBar.leadingInset + WindowTitleBar.lightSize / 2,
+                y: frameRect.minY + WindowFrameStyle.titleBarHeight / 2
+            )
+            let red = TestImage.pixel(of: image, x: Int(lightCenter.x * 2), y: Int(lightCenter.y * 2))
+            XCTAssertGreaterThan(Int(red[0]), Int(red[1]) + 100, "\(frame): red light \(red)")
+        }
+    }
+
     func testNoBackgroundKeepsTransparency() throws {
         let model = EditorModel.blank(store: makeIsolatedDefaults())
         model.background = .none

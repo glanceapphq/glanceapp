@@ -10,11 +10,14 @@ Have an idea or want to vote? 👍 an issue, or start a thread in [Discussions �
 
 ---
 
-## Now — "Ready to post"
+## Now — "More looks"
 
-- [ ] Drag the finished image out of the editor into any app — [#3](https://github.com/glanceapphq/glanceapp/issues/3)
+- [ ] macOS-style window frame around the screenshot — [#7](https://github.com/glanceapphq/glanceapp/issues/7)
 
 ## Next
+
+**Ready to post**
+- [ ] Drag the finished image out of the editor into any app — [#3](https://github.com/glanceapphq/glanceapp/issues/3)
 
 **More ways to mark up**
 - [ ] Highlighter, ellipse, line and freehand tools
@@ -22,7 +25,6 @@ Have an idea or want to vote? 👍 an issue, or start a thread in [Discussions �
 - [ ] Blur as an alternative to pixelation
 
 **More looks**
-- [ ] macOS-style window frame around the screenshot — [#7](https://github.com/glanceapphq/glanceapp/issues/7)
 - [ ] Custom background colours and gradients — [#8](https://github.com/glanceapphq/glanceapp/issues/8)
 - [ ] Image backgrounds — [#9](https://github.com/glanceapphq/glanceapp/issues/9)
 
