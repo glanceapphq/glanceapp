@@ -6,6 +6,8 @@ struct Screenshot {
     let image: CGImage
     /// Pixels per point of the source display (e.g. `2` on Retina).
     let scale: CGFloat
+    /// Whether this is a single window captured on its own, so it already has its own title bar.
+    var isWindowCapture = false
 
     /// Image size in points.
     var size: CGSize {
@@ -86,7 +88,7 @@ final class CaptureService {
         configuration.ignoreShadowsSingleWindow = true
 
         let image = try await SCScreenshotManager.captureImage(contentFilter: filter, configuration: configuration)
-        return Screenshot(image: image, scale: scale)
+        return Screenshot(image: image, scale: scale, isWindowCapture: true)
     }
 
     /// Regular app windows visible on `screen`, frontmost first.

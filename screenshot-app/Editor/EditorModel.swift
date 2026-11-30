@@ -22,6 +22,14 @@ final class EditorModel {
             if aspectRatio != oldValue { requestZoomToFit(allowsUpscaling: false) }
         }
     }
+    var windowFrame: WindowFrameStyle { didSet { savePreferences() } }
+    /// Title shown in the window frame's title bar; empty hides it.
+    /// Belongs to this image: kept in its `EditorDocument`, not remembered for the next screenshot.
+    var frameTitle: String
+
+    /// Whether a field in the inspector (e.g. the frame title) has keyboard focus,
+    /// so single-key tool shortcuts don't steal its typing.
+    var isTypingInInspector = false
 
     var activeTool: EditorTool? = .arrow
 
@@ -63,12 +71,14 @@ final class EditorModel {
         self.background = preferences.background
         self.annotationColor = preferences.annotationColor
         self.aspectRatio = preferences.aspectRatio
+        self.windowFrame = preferences.windowFrame
+        self.frameTitle = document?.frameTitle ?? ""
         self.annotations = document?.annotations ?? []
     }
 
     /// Current edits, for reopening the screenshot later.
     var document: EditorDocument {
-        EditorDocument(annotations: annotations, preferences: preferences)
+        EditorDocument(annotations: annotations, preferences: preferences, frameTitle: frameTitle)
     }
 
     var preferences: EditorPreferences {
@@ -77,7 +87,8 @@ final class EditorModel {
             cornerRadius: cornerRadius,
             background: background,
             annotationColor: annotationColor,
-            aspectRatio: aspectRatio
+            aspectRatio: aspectRatio,
+            windowFrame: windowFrame
         )
     }
 
@@ -91,15 +102,22 @@ final class EditorModel {
         background = defaults.background
         annotationColor = defaults.annotationColor
         aspectRatio = defaults.aspectRatio
+        windowFrame = defaults.windowFrame
     }
 
     private func savePreferences() {
         preferences.save(to: preferencesStore)
     }
 
-    /// Canvas size and screenshot position for the current padding and aspect ratio.
+    /// Canvas size and screenshot position for the current padding, aspect ratio and window frame.
     var layout: CanvasLayout {
-        CanvasLayout(screenshotSize: screenshot.size, padding: padding, aspectRatio: aspectRatio, scale: screenshot.scale)
+        CanvasLayout(
+            screenshotSize: screenshot.size,
+            padding: padding,
+            aspectRatio: aspectRatio,
+            titleBarHeight: windowFrame.titleBarHeight,
+            scale: screenshot.scale
+        )
     }
 
     /// Size of the full composition (screenshot, padding and any extra background for the aspect ratio) in points.
@@ -418,6 +436,8 @@ final class EditorModel {
 struct EditorDocument {
     var annotations: [Annotation]
     var preferences: EditorPreferences
+    /// Title in the window frame; per image, so it lives here rather than in `preferences`.
+    var frameTitle: String = ""
 }
 
 /// A request for the canvas to fit itself into the visible area.

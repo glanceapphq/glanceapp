@@ -32,20 +32,28 @@ enum CanvasAspectRatio: String, CaseIterable, Identifiable {
     }
 }
 
-/// Size of the canvas and where the screenshot sits on it.
+/// Size of the canvas and where the screenshot (and its window frame, if any) sits on it.
 ///
 /// Kept separate from `EditorModel` so the geometry is a pure calculation that tests can check directly.
 struct CanvasLayout: Equatable {
     /// Size of the whole composition, in points.
     let size: CGSize
     /// Top-left corner of the screenshot within the canvas, in points.
+    /// With a window frame it's below the title bar, so annotations need no adjustment.
     let screenshotOrigin: CGPoint
+    /// The screenshot plus its title bar: what gets the rounded corners and the shadow.
+    /// Equal to the screenshot's rect when there's no window frame.
+    let frameRect: CGRect
 
-    /// - Parameter scale: Pixels per point of the export. Ratio canvases are rounded to whole pixels,
-    ///   so the screenshot never lands between two pixels and turns blurry.
-    init(screenshotSize: CGSize, padding: CGFloat, aspectRatio: CanvasAspectRatio, scale: CGFloat) {
+    /// - Parameters:
+    ///   - titleBarHeight: Height of the window frame's title bar above the screenshot; `0` for no frame.
+    ///   - scale: Pixels per point of the export. Ratio canvases are rounded to whole pixels,
+    ///     so the screenshot never lands between two pixels and turns blurry.
+    init(screenshotSize: CGSize, padding: CGFloat, aspectRatio: CanvasAspectRatio, titleBarHeight: CGFloat = 0, scale: CGFloat) {
+        // Padding, aspect ratio and centring all work around the framed screenshot.
+        let framed = CGSize(width: screenshotSize.width, height: screenshotSize.height + titleBarHeight)
         // The smallest canvas: today's "Auto" output.
-        let content = CGSize(width: screenshotSize.width + padding * 2, height: screenshotSize.height + padding * 2)
+        let content = CGSize(width: framed.width + padding * 2, height: framed.height + padding * 2)
 
         var size = content
         if let ratio = aspectRatio.widthToHeight {
@@ -59,11 +67,13 @@ struct CanvasLayout: Equatable {
 
         // Split the extra space evenly; for Auto it's zero, so the origin is exactly the padding.
         let extra = CGSize(width: size.width - content.width, height: size.height - content.height)
-        self.size = size
-        self.screenshotOrigin = CGPoint(
+        let frameOrigin = CGPoint(
             x: padding + Self.roundedDown(extra.width / 2, scale: scale),
             y: padding + Self.roundedDown(extra.height / 2, scale: scale)
         )
+        self.size = size
+        self.frameRect = CGRect(origin: frameOrigin, size: framed)
+        self.screenshotOrigin = CGPoint(x: frameOrigin.x, y: frameOrigin.y + titleBarHeight)
     }
 
     private static func roundedUp(_ value: CGFloat, scale: CGFloat) -> CGFloat {

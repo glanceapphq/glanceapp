@@ -185,9 +185,10 @@ private struct EditorToolbar: View {
 }
 
 extension EditorToolbar {
-    /// Disables shortcuts that would steal keys from the inline text field while typing.
+    /// Disables shortcuts that would steal keys from a text field while typing:
+    /// the inline text on the canvas or a field in the inspector.
     func unlessEditingText(_ shortcut: KeyboardShortcut) -> KeyboardShortcut? {
-        model.isEditingText ? nil : shortcut
+        model.isEditingText || model.isTypingInInspector ? nil : shortcut
     }
 }
 
@@ -289,10 +290,32 @@ private struct ColorDot: View {
 
 private struct EditorInspector: View {
     @Bindable var model: EditorModel
+    @FocusState private var isTitleFocused: Bool
 
     private let swatchColumns = Array(repeating: GridItem(.fixed(36), spacing: 8), count: 4)
 
     var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            // Scrolls when the window is short, so the sections never push the reset button out of view.
+            ScrollView {
+                sections
+                    .padding(16)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+
+            Button("Reset to Defaults", action: model.resetStyle)
+                .controlSize(.small)
+                .disabled(model.hasDefaultStyle)
+                .help("Restore default background, aspect, padding, corner radius, frame and arrow color")
+                .padding([.horizontal, .bottom], 16)
+                .padding(.top, 8)
+        }
+        .onChange(of: isTitleFocused) { _, isFocused in
+            model.isTypingInInspector = isFocused
+        }
+    }
+
+    private var sections: some View {
         VStack(alignment: .leading, spacing: 20) {
             InspectorSection("Background") {
                 LazyVGrid(columns: swatchColumns, alignment: .leading, spacing: 8) {
@@ -305,7 +328,7 @@ private struct EditorInspector: View {
             }
 
             InspectorSection("Aspect") {
-                AspectRatioPicker(selection: $model.aspectRatio)
+                ChipPicker(selection: $model.aspectRatio, title: \.title, help: \.help)
             }
 
             InspectorSection("Padding") {
@@ -316,14 +339,28 @@ private struct EditorInspector: View {
                 SliderRow(value: $model.cornerRadius, range: EditorModel.cornerRadiusRange)
             }
 
-            Spacer()
+            InspectorSection("Frame") {
+                ChipPicker(selection: $model.windowFrame, title: \.title, help: \.help)
 
-            Button("Reset to Defaults", action: model.resetStyle)
-                .controlSize(.small)
-                .disabled(model.hasDefaultStyle)
-                .help("Restore default background, aspect, padding, corner radius and arrow color")
+                if model.windowFrame != .none {
+                    TextField("Title", text: $model.frameTitle, prompt: Text("Title (optional)"))
+                        .textFieldStyle(.roundedBorder)
+                        .controlSize(.small)
+                        .labelsHidden()
+                        .focused($isTitleFocused)
+                        .onSubmit { isTitleFocused = false }
+                        .help("Shown centred in the title bar; leave empty for none")
+
+                    if model.screenshot.isWindowCapture {
+                        Text("This capture already has a title bar.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            }
         }
-        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
@@ -361,21 +398,23 @@ private struct SliderRow: View {
     }
 }
 
-/// Equal-width buttons for the aspect ratio presets.
+/// Equal-width buttons for a small set of options, e.g. the aspect ratio presets.
 ///
 /// Not a segmented `Picker`: an `NSSegmentedControl` sizes itself to its labels and
 /// can't shrink five segments into the inspector, so it overflowed the trailing padding.
-private struct AspectRatioPicker: View {
-    @Binding var selection: CanvasAspectRatio
+private struct ChipPicker<Value: CaseIterable & Identifiable & Equatable>: View where Value.AllCases: RandomAccessCollection {
+    @Binding var selection: Value
+    let title: (Value) -> String
+    let help: (Value) -> String
 
     var body: some View {
         HStack(spacing: 2) {
-            ForEach(CanvasAspectRatio.allCases) { ratio in
-                let isSelected = selection == ratio
+            ForEach(Value.allCases) { option in
+                let isSelected = selection == option
                 Button {
-                    selection = ratio
+                    selection = option
                 } label: {
-                    Text(ratio.title)
+                    Text(title(option))
                         .font(.caption.weight(isSelected ? .semibold : .regular))
                         .lineLimit(1)
                         .frame(maxWidth: .infinity, minHeight: 22)
@@ -384,7 +423,7 @@ private struct AspectRatioPicker: View {
                         .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
-                .help(ratio.help)
+                .help(help(option))
                 .accessibilityAddTraits(isSelected ? .isSelected : [])
             }
         }
@@ -401,6 +440,16 @@ private extension CanvasAspectRatio {
         case .square: "1:1 for square posts"
         case .portrait: "4:5 for portrait posts"
         case .story: "9:16 for stories"
+        }
+    }
+}
+
+private extension WindowFrameStyle {
+    var help: String {
+        switch self {
+        case .none: "No window frame"
+        case .light: "Light macOS window title bar"
+        case .dark: "Dark macOS window title bar"
         }
     }
 }

@@ -51,6 +51,36 @@ final class CanvasLayoutTests: XCTestCase {
         XCTAssertEqual(layout.screenshotOrigin.y, 0)
     }
 
+    func testWindowFrameAddsATitleBarAboveTheScreenshot() {
+        let layout = CanvasLayout(screenshotSize: wide, padding: 48, aspectRatio: .auto, titleBarHeight: 28, scale: 2)
+        XCTAssertEqual(layout.size, CGSize(width: 496, height: 364))
+        XCTAssertEqual(layout.frameRect, CGRect(x: 48, y: 48, width: 400, height: 268))
+        XCTAssertEqual(layout.screenshotOrigin, CGPoint(x: 48, y: 76), "screenshot starts below the bar")
+    }
+
+    func testNoFrameMeansFrameIsTheScreenshot() {
+        let layout = CanvasLayout(screenshotSize: wide, padding: 48, aspectRatio: .square, scale: 2)
+        XCTAssertEqual(layout.frameRect, CGRect(origin: layout.screenshotOrigin, size: wide))
+    }
+
+    func testFramedScreenshotIsCenteredAtEveryRatio() throws {
+        for ratio in CanvasAspectRatio.allCases {
+            for screenshot in [wide, tall] {
+                let layout = CanvasLayout(screenshotSize: screenshot, padding: 48, aspectRatio: ratio, titleBarHeight: 28, scale: 2)
+                let label = "\(ratio) \(screenshot)"
+                if let expected = ratio.widthToHeight {
+                    XCTAssertEqual(layout.size.width, layout.size.height * expected, accuracy: 0.5, label)
+                }
+                // Padding is measured around the frame, and the frame is centred (to a pixel).
+                XCTAssertGreaterThanOrEqual(layout.frameRect.minY, 48, label)
+                XCTAssertEqual(layout.frameRect.midX, layout.size.width / 2, accuracy: 0.5, label)
+                XCTAssertEqual(layout.frameRect.midY, layout.size.height / 2, accuracy: 0.5, label)
+                XCTAssertEqual(layout.screenshotOrigin.y, layout.frameRect.minY + 28, label)
+                XCTAssertEqual(layout.frameRect.maxY, layout.screenshotOrigin.y + screenshot.height, label)
+            }
+        }
+    }
+
     func testModelUsesTheLayout() {
         let model = EditorModel.blank(store: makeIsolatedDefaults())
         let autoSize = model.canvasSize
@@ -83,27 +113,35 @@ final class CanvasLayoutTests: XCTestCase {
 
     func testDrawingSelectingAndMovingHaveNoOffsetAtEveryRatio() {
         for ratio in CanvasAspectRatio.allCases {
-            let model = EditorModel.blank(store: makeIsolatedDefaults())
-            model.aspectRatio = ratio
-            let canvas = CanvasDriver(model: model)
-
-            model.activeTool = .rectangle
-            canvas.drag(from: CGPoint(x: 10, y: 20), to: CGPoint(x: 110, y: 80))
-            guard case .rectangle(let drawn) = model.annotations.last else { return XCTFail("\(ratio): nothing drawn") }
-            XCTAssertEqual(drawn.rect, CGRect(x: 10, y: 20, width: 100, height: 60), "\(ratio)")
-
-            // On the top edge, away from the resize handles.
-            canvas.click(CGPoint(x: 35, y: 20))
-            XCTAssertTrue(model.hasSelection, "\(ratio)")
-
-            canvas.drag(from: CGPoint(x: 35, y: 20), to: CGPoint(x: 55, y: 30))
-            guard case .rectangle(let moved) = model.annotations.last else { return XCTFail("\(ratio): annotation lost") }
-            XCTAssertEqual(moved.rect.origin, CGPoint(x: 30, y: 30), "\(ratio)")
-
-            canvas.dragHandle(.bottomRight, by: CGSize(width: 20, height: 10))
-            guard case .rectangle(let resized) = model.annotations.last else { return XCTFail("\(ratio): annotation lost") }
-            XCTAssertEqual(resized.rect.size, CGSize(width: 120, height: 70), "\(ratio)")
+            for frame in WindowFrameStyle.allCases {
+                assertNoOffset(ratio: ratio, frame: frame)
+            }
         }
+    }
+
+    private func assertNoOffset(ratio: CanvasAspectRatio, frame: WindowFrameStyle) {
+        let label = "\(ratio), frame \(frame)"
+        let model = EditorModel.blank(store: makeIsolatedDefaults())
+        model.aspectRatio = ratio
+        model.windowFrame = frame
+        let canvas = CanvasDriver(model: model)
+
+        model.activeTool = .rectangle
+        canvas.drag(from: CGPoint(x: 10, y: 20), to: CGPoint(x: 110, y: 80))
+        guard case .rectangle(let drawn) = model.annotations.last else { return XCTFail("\(label): nothing drawn") }
+        XCTAssertEqual(drawn.rect, CGRect(x: 10, y: 20, width: 100, height: 60), label)
+
+        // On the top edge, away from the resize handles.
+        canvas.click(CGPoint(x: 35, y: 20))
+        XCTAssertTrue(model.hasSelection, label)
+
+        canvas.drag(from: CGPoint(x: 35, y: 20), to: CGPoint(x: 55, y: 30))
+        guard case .rectangle(let moved) = model.annotations.last else { return XCTFail("\(label): annotation lost") }
+        XCTAssertEqual(moved.rect.origin, CGPoint(x: 30, y: 30), label)
+
+        canvas.dragHandle(.bottomRight, by: CGSize(width: 20, height: 10))
+        guard case .rectangle(let resized) = model.annotations.last else { return XCTFail("\(label): annotation lost") }
+        XCTAssertEqual(resized.rect.size, CGSize(width: 120, height: 70), label)
     }
 
     func testExportHasTheChosenRatio() throws {
