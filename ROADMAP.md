@@ -10,9 +10,9 @@ Have an idea or want to vote? 👍 an issue, or start a thread in [Discussions �
 
 ---
 
-## Now — "More looks"
+## Now
 
-- [ ] macOS-style window frame around the screenshot — [#7](https://github.com/glanceapphq/glanceapp/issues/7)
+_Picking the next item from the list below._
 
 ## Next
 
@@ -49,6 +49,7 @@ Have an idea or want to vote? 👍 an issue, or start a thread in [Discussions �
 
 ## Shipped
 
+- **1.3** — macOS-style window frame: light or dark title bar with traffic lights and an optional title
 - **1.2** — Open any image in the editor: file, drag & drop, clipboard
 - **1.1** — Canvas aspect ratio presets: Auto, 16:9, 1:1, 4:5, 9:16
 - **1.0** — Area, window and full-screen capture · frozen screen with loupe and snapping · gradient backgrounds, padding, corners and shadow · arrows, boxes, text, counters and pixelation · copy & save · Recent Captures · custom shortcuts · open at login

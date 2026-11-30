@@ -45,6 +45,7 @@ PIXEL-PERFECT SELECTION
 PRESENTATION-READY IN ONE STEP
 • Hand-picked gradient backgrounds, plain white or transparent
 • Aspect ratio presets for social posts: 16:9, 1:1, 4:5 and 9:16, so feeds never crop your image
+• macOS window frame: wrap any capture in a light or dark title bar with traffic lights and an optional title
 • Adjustable padding and corner radius
 • Your style is remembered for the next screenshot
 
@@ -71,9 +72,9 @@ Words already in the name and subtitle are indexed on their own, so they aren't 
 
 screen capture,markup,annotate,snip,snipping,screen grab,arrow,highlight,pixelate,blur,clipboard
 
-## What's New (1.2)
+## What's New (1.3)
 
-Beautify any image, not just new captures. Choose Open Image… in the menu bar (Command-O), paste with Open from Clipboard, or drop image files on the menu bar icon. PNG, JPEG, HEIC, TIFF, GIF and WebP are supported, Retina images open at their real on-screen size, and opened images show up in Recent Captures.
+Make any capture look like a real app window. Pick Frame → Light or Dark in the editor to add a macOS title bar with traffic lights above your screenshot, and type an optional title such as a file name. Padding, aspect ratios and rounded corners all work around the framed window, and your choice is remembered for the next capture.
 
 ## App Review Information
 
