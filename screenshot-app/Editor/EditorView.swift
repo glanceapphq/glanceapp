@@ -319,11 +319,20 @@ private struct EditorInspector: View {
         VStack(alignment: .leading, spacing: 20) {
             InspectorSection("Background") {
                 LazyVGrid(columns: swatchColumns, alignment: .leading, spacing: 8) {
-                    ForEach(CanvasBackground.allCases) { background in
+                    ForEach(CanvasBackground.presets) { background in
                         BackgroundSwatch(background: background, isSelected: model.background == background) {
                             model.background = background
                         }
                     }
+                    CustomBackgroundSwatch(custom: model.customBackground, isSelected: model.background == .custom) {
+                        model.selectCustomBackground()
+                    }
+                }
+
+                // Inline rather than in a popover: a transient popover can close when the colour
+                // panel is clicked, disconnecting its colour well mid-pick. Inline also keeps the canvas in view.
+                if model.background == .custom {
+                    CustomBackgroundEditor(custom: $model.editableCustomBackground)
                 }
             }
 
@@ -462,7 +471,7 @@ private struct BackgroundSwatch: View {
     var body: some View {
         Button(action: action) {
             ZStack {
-                if let style = background.style {
+                if let style = background.style(custom: nil) {
                     RoundedRectangle(cornerRadius: 6).fill(style)
                 } else {
                     RoundedRectangle(cornerRadius: 6).fill(.quaternary)
@@ -483,5 +492,99 @@ private struct BackgroundSwatch: View {
         }
         .buttonStyle(.plain)
         .help(background.title)
+    }
+}
+
+/// The last background swatch: the user's own colours, marked with a colour wheel.
+private struct CustomBackgroundSwatch: View {
+    /// `nil` until the user first picks Custom.
+    let custom: CustomBackground?
+    let isSelected: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            ZStack {
+                if let custom {
+                    RoundedRectangle(cornerRadius: 6).fill(custom.style)
+                } else {
+                    RoundedRectangle(cornerRadius: 6).fill(.quaternary)
+                }
+                Circle()
+                    .fill(AngularGradient(colors: [.red, .yellow, .green, .cyan, .blue, .purple, .red], center: .center))
+                    .overlay { Circle().strokeBorder(.white, lineWidth: 1.5) }
+                    .frame(width: 16, height: 16)
+                    .shadow(color: .black.opacity(0.25), radius: 1)
+                RoundedRectangle(cornerRadius: 6)
+                    .strokeBorder(.separator)
+            }
+            .frame(width: 36, height: 36)
+            .padding(2)
+            .overlay {
+                if isSelected {
+                    RoundedRectangle(cornerRadius: 8)
+                        .strokeBorder(Color.accentColor, lineWidth: 2)
+                }
+            }
+        }
+        .buttonStyle(.plain)
+        .help("Custom colours")
+        .accessibilityLabel("Custom")
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+}
+
+/// Solid or gradient, its colours and the gradient's direction. Changes show on the canvas live.
+private struct CustomBackgroundEditor: View {
+    @Binding var custom: CustomBackground
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            ChipPicker(selection: $custom.kind, title: \.title, help: \.help)
+
+            HStack(spacing: 8) {
+                colorWell(\.from, help: custom.kind == .solid ? "Background colour" : "Start colour")
+                if custom.kind == .gradient {
+                    Image(systemName: "arrow.right")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    colorWell(\.to, help: "End colour")
+                }
+            }
+
+            if custom.kind == .gradient {
+                ChipPicker(selection: $custom.direction, title: \.arrow, help: \.help)
+            }
+        }
+        .onAppear(perform: Self.raiseColorPanel)
+    }
+
+    /// An opaque colour well bound to one of the `0xRRGGBB` colours.
+    private func colorWell(_ keyPath: WritableKeyPath<CustomBackground, UInt32>, help: String) -> some View {
+        ColorPicker(
+            help,
+            selection: Binding(
+                get: { Color(hex: custom[keyPath: keyPath]) },
+                set: { custom[keyPath: keyPath] = CustomBackground.hex(from: $0) }
+            ),
+            supportsOpacity: false
+        )
+        .labelsHidden()
+        .help(help)
+    }
+
+    /// The editor window floats, and so does the shared colour panel: at the same level,
+    /// clicking the editor would put it in front of the panel. One level up keeps the panel visible.
+    private static func raiseColorPanel() {
+        NSColorPanel.shared.level = NSWindow.Level(rawValue: NSWindow.Level.floating.rawValue + 1)
+    }
+}
+
+private extension CustomBackground.Kind {
+    var help: String {
+        switch self {
+        case .solid: "One colour"
+        case .gradient: "A gradient between two colours"
+        }
     }
 }
