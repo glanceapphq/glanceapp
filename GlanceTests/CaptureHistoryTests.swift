@@ -68,4 +68,24 @@ final class CaptureHistoryTests: XCTestCase {
         XCTAssertEqual(reopened.background, .mint)
         XCTAssertEqual(reopened.aspectRatio, .portrait)
     }
+
+    func testDocumentReopensWithCustomBackground() throws {
+        let entry = CaptureHistory().add(makeCrop())
+        let screenshot = try XCTUnwrap(entry.screenshot)
+        let store = makeIsolatedDefaults()
+
+        let model = EditorModel(screenshot: screenshot, preferencesStore: store)
+        model.selectCustomBackground()
+        model.editableCustomBackground = .gradient(0x112233, 0x445566, direction: .vertical)
+        entry.document = model.document
+
+        // Changing the style later doesn't affect the earlier capture.
+        let later = EditorModel(screenshot: screenshot, preferencesStore: store)
+        later.editableCustomBackground = .solid(0x000000)
+        later.background = .rose
+
+        let reopened = EditorModel(screenshot: screenshot, document: entry.document, preferencesStore: store)
+        XCTAssertEqual(reopened.background, .custom)
+        XCTAssertEqual(reopened.customBackground, .gradient(0x112233, 0x445566, direction: .vertical))
+    }
 }

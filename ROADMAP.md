@@ -10,9 +10,9 @@ Have an idea or want to vote? 👍 an issue, or start a thread in [Discussions �
 
 ---
 
-## Now
+## Now — "More looks"
 
-_Picking the next item from the list below._
+- [ ] Custom background colours and gradients — [#8](https://github.com/glanceapphq/glanceapp/issues/8)
 
 ## Next
 
@@ -25,7 +25,6 @@ _Picking the next item from the list below._
 - [ ] Blur as an alternative to pixelation
 
 **More looks**
-- [ ] Custom background colours and gradients — [#8](https://github.com/glanceapphq/glanceapp/issues/8)
 - [ ] Image backgrounds — [#9](https://github.com/glanceapphq/glanceapp/issues/9)
 
 **Smarter**

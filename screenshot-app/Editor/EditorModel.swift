@@ -13,6 +13,8 @@ final class EditorModel {
     var padding: CGFloat { didSet { savePreferences() } }
     var cornerRadius: CGFloat { didSet { savePreferences() } }
     var background: CanvasBackground { didSet { savePreferences() } }
+    /// Colours of the custom background; see `EditorPreferences.customBackground`.
+    var customBackground: CustomBackground? { didSet { savePreferences() } }
     var annotationColor: AnnotationColor { didSet { savePreferences() } }
     var aspectRatio: CanvasAspectRatio {
         didSet {
@@ -69,6 +71,7 @@ final class EditorModel {
         self.padding = preferences.padding
         self.cornerRadius = preferences.cornerRadius
         self.background = preferences.background
+        self.customBackground = preferences.customBackground
         self.annotationColor = preferences.annotationColor
         self.aspectRatio = preferences.aspectRatio
         self.windowFrame = preferences.windowFrame
@@ -86,6 +89,7 @@ final class EditorModel {
             padding: padding,
             cornerRadius: cornerRadius,
             background: background,
+            customBackground: customBackground,
             annotationColor: annotationColor,
             aspectRatio: aspectRatio,
             windowFrame: windowFrame
@@ -100,9 +104,25 @@ final class EditorModel {
         padding = defaults.padding
         cornerRadius = defaults.cornerRadius
         background = defaults.background
+        customBackground = defaults.customBackground
         annotationColor = defaults.annotationColor
         aspectRatio = defaults.aspectRatio
         windowFrame = defaults.windowFrame
+    }
+
+    /// Switches to the custom background. The first time, its colours start from the
+    /// selected preset (or Violet's, for None), so it begins from something good-looking.
+    func selectCustomBackground() {
+        if customBackground == nil {
+            customBackground = background.preset ?? .default
+        }
+        background = .custom
+    }
+
+    /// The custom colours being edited, starting from the defaults if none were picked yet.
+    var editableCustomBackground: CustomBackground {
+        get { customBackground ?? .default }
+        set { customBackground = newValue }
     }
 
     private func savePreferences() {
@@ -474,55 +494,4 @@ struct TextEditingSession {
     var fontSize = TextAnnotation.defaultFontSize
     /// The text annotation being edited, or `nil` for new text.
     var annotationID: UUID?
-}
-
-/// Background presets for the composition.
-enum CanvasBackground: String, CaseIterable, Identifiable {
-    case none
-    case white
-    case midnight
-    case violet
-    case sky
-    case mint
-    case peach
-    case rose
-
-    var id: String { rawValue }
-
-    var title: String {
-        switch self {
-        case .none: "None"
-        default: rawValue.capitalized
-        }
-    }
-
-    /// Fill for the background, or `nil` for a transparent one.
-    var style: AnyShapeStyle? {
-        switch self {
-        case .none: nil
-        case .white: AnyShapeStyle(Color.white)
-        case .midnight: gradient(0x232526, 0x414345)
-        case .violet: gradient(0x667EEA, 0x764BA2)
-        case .sky: gradient(0x4FACFE, 0x00F2FE)
-        case .mint: gradient(0x43E97B, 0x38F9D7)
-        case .peach: gradient(0xF6D365, 0xFDA085)
-        case .rose: gradient(0xFF9A9E, 0xFECFEF)
-        }
-    }
-
-    private func gradient(_ from: UInt32, _ to: UInt32) -> AnyShapeStyle {
-        AnyShapeStyle(LinearGradient(colors: [Color(hex: from), Color(hex: to)], startPoint: .topLeading, endPoint: .bottomTrailing))
-    }
-}
-
-extension Color {
-    /// Creates an sRGB color from a `0xRRGGBB` value.
-    nonisolated init(hex: UInt32) {
-        self.init(
-            .sRGB,
-            red: Double((hex >> 16) & 0xFF) / 255,
-            green: Double((hex >> 8) & 0xFF) / 255,
-            blue: Double(hex & 0xFF) / 255
-        )
-    }
 }

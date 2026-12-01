@@ -36,7 +36,7 @@ struct CompositionView: View {
         .padding(.top, layout.frameRect.minY)
         .frame(width: layout.size.width, height: layout.size.height, alignment: .topLeading)
         .background {
-            if let style = model.background.style {
+            if let style = model.preferences.backgroundStyle {
                 Rectangle().fill(style)
             }
         }

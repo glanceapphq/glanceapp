@@ -54,6 +54,42 @@ final class RenderTests: XCTestCase {
         XCTAssertEqual(TestImage.pixel(of: image, x: 1, y: 1)[3], 0)
     }
 
+    func testCustomSolidBackgroundIsExportedExactly() throws {
+        let model = EditorModel.blank(store: makeIsolatedDefaults())
+        model.selectCustomBackground()
+        model.editableCustomBackground = .solid(0x3366CC)
+
+        let image = try XCTUnwrap(TestImage.decodePNG(try RenderService().render(model).pngData))
+        XCTAssertEqual(TestImage.pixel(of: image, x: 1, y: 1), [0x33, 0x66, 0xCC, 255])
+    }
+
+    func testCustomGradientDirections() throws {
+        let model = EditorModel.blank(store: makeIsolatedDefaults())
+        model.selectCustomBackground()
+        let black: [Int] = [0, 0, 0], white: [Int] = [255, 255, 255]
+
+        // Top left, top right, bottom left, bottom right; `nil` where a diagonal gradient is mid-grey.
+        let expected: [CustomBackground.Direction: [[Int]?]] = [
+            .diagonalDown: [black, nil, nil, white],
+            .vertical: [black, black, white, white],
+            .horizontal: [black, white, black, white],
+            .diagonalUp: [nil, white, black, nil],
+        ]
+        for direction in CustomBackground.Direction.allCases {
+            model.editableCustomBackground = .gradient(0x000000, 0xFFFFFF, direction: direction)
+            let image = try XCTUnwrap(TestImage.decodePNG(try RenderService().render(model).pngData))
+            let corners = [(1, 1), (image.width - 2, 1), (1, image.height - 2), (image.width - 2, image.height - 2)]
+
+            for (corner, colour) in zip(corners, try XCTUnwrap(expected[direction])) {
+                guard let colour else { continue }
+                let pixel = TestImage.pixel(of: image, x: corner.0, y: corner.1)
+                for channel in 0..<3 {
+                    XCTAssertEqual(Int(pixel[channel]), colour[channel], accuracy: 16, "\(direction) at \(corner): \(pixel)")
+                }
+            }
+        }
+    }
+
     func testPixelationAveragesEachBlock() throws {
         // Black left half, white right half: one 4×4 block averages to mid gray.
         let image = TestImage.make(width: 4, height: 4) { context in
