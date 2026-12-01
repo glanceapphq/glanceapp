@@ -44,6 +44,7 @@ PIXEL-PERFECT SELECTION
 
 PRESENTATION-READY IN ONE STEP
 • Hand-picked gradient backgrounds, plain white or transparent
+• Custom backgrounds: your own brand colour or two-colour gradient
 • Aspect ratio presets for social posts: 16:9, 1:1, 4:5 and 9:16, so feeds never crop your image
 • macOS window frame: wrap any capture in a light or dark title bar with traffic lights and an optional title
 • Adjustable padding and corner radius
@@ -72,9 +73,9 @@ Words already in the name and subtitle are indexed on their own, so they aren't 
 
 screen capture,markup,annotate,snip,snipping,screen grab,arrow,highlight,pixelate,blur,clipboard
 
-## What's New (1.3)
+## What's New (1.4)
 
-Make any capture look like a real app window. Pick Frame → Light or Dark in the editor to add a macOS title bar with traffic lights above your screenshot, and type an optional title such as a file name. Padding, aspect ratios and rounded corners all work around the framed window, and your choice is remembered for the next capture.
+Use your own background colours. Click the new Custom swatch at the end of the background presets to pick a solid colour or a two-colour gradient, and choose its direction: diagonal, vertical or horizontal. The canvas updates as you pick, your colours are remembered for the next capture, and they're still there when you switch to a preset and back.
 
 ## App Review Information
 
