@@ -45,6 +45,7 @@ PIXEL-PERFECT SELECTION
 PRESENTATION-READY IN ONE STEP
 • Hand-picked gradient backgrounds, plain white or transparent
 • Custom backgrounds: your own brand colour or two-colour gradient
+• Image backgrounds: put a wallpaper, photo or brand image behind your screenshot, with optional blur
 • Aspect ratio presets for social posts: 16:9, 1:1, 4:5 and 9:16, so feeds never crop your image
 • macOS window frame: wrap any capture in a light or dark title bar with traffic lights and an optional title
 • Adjustable padding and corner radius
@@ -73,9 +74,9 @@ Words already in the name and subtitle are indexed on their own, so they aren't 
 
 screen capture,markup,annotate,snip,snipping,screen grab,arrow,highlight,pixelate,blur,clipboard
 
-## What's New (1.4)
+## What's New (1.5)
 
-Use your own background colours. Click the new Custom swatch at the end of the background presets to pick a solid colour or a two-colour gradient, and choose its direction: diagonal, vertical or horizontal. The canvas updates as you pick, your colours are remembered for the next capture, and they're still there when you switch to a preset and back.
+Put any picture behind your screenshot. Click Choose Image… at the end of the background swatches, or drop an image file onto them, to use a wallpaper, photo or brand image as the background. It fills the canvas at every aspect ratio without stretching, and the new Blur slider softens busy photos so your screenshot stays the focus. Your last six images stay as swatches, and the chosen one is remembered for the next capture, even after a restart.
 
 ## App Review Information
 

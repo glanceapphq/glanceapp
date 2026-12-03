@@ -12,7 +12,7 @@ Have an idea or want to vote? 👍 an issue, or start a thread in [Discussions �
 
 ## Now
 
-- [ ] Image backgrounds — [#9](https://github.com/glanceapphq/glanceapp/issues/9)
+_Picking the next item from the list below._
 
 ## Next
 
@@ -45,6 +45,7 @@ Have an idea or want to vote? 👍 an issue, or start a thread in [Discussions �
 
 ## Shipped
 
+- **1.5** — Image backgrounds: your own wallpaper or photo behind the screenshot, cover-filled, with optional blur
 - **1.4** — Custom backgrounds: your own solid colour or two-colour gradient in four directions
 - **1.3** — macOS-style window frame: light or dark title bar with traffic lights and an optional title
 - **1.2** — Open any image in the editor: file, drag & drop, clipboard
