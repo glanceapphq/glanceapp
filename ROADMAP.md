@@ -20,9 +20,11 @@ _Picking the next item from the list below._
 - [ ] Drag the finished image out of the editor into any app — [#3](https://github.com/glanceapphq/glanceapp/issues/3)
 
 **More ways to mark up**
-- [ ] Highlighter, ellipse, line and freehand tools
-- [ ] Spotlight: dim everything except the area that matters
-- [ ] Blur as an alternative to pixelation
+- [ ] Spotlight: dim everything except the area that matters — [#13](https://github.com/glanceapphq/glanceapp/issues/13)
+- [ ] Highlighter tool — [#14](https://github.com/glanceapphq/glanceapp/issues/14)
+- [ ] Ellipse and line tools — [#15](https://github.com/glanceapphq/glanceapp/issues/15)
+- [ ] Blur as an alternative to pixelation — [#16](https://github.com/glanceapphq/glanceapp/issues/16)
+- [ ] Freehand pen tool — [#17](https://github.com/glanceapphq/glanceapp/issues/17)
 
 **Smarter**
 - [ ] Copy text from anywhere on screen (OCR, on-device)
