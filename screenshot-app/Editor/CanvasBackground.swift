@@ -1,11 +1,11 @@
 import AppKit
 import SwiftUI
 
-/// Background of the composition: a preset, the user's custom one, or none.
+/// Background of the composition: a preset, the user's custom one, an image, or none.
 ///
 /// Raw values are stored in `UserDefaults`; don't change them. The custom colours live
-/// separately in `CustomBackground`, so this stays a plain `String` enum and old saved
-/// values keep loading.
+/// separately in `CustomBackground` and the image in `EditorPreferences.backgroundImage`,
+/// so this stays a plain `String` enum and old saved values keep loading.
 nonisolated enum CanvasBackground: String, CaseIterable, Identifiable, Sendable {
     case none
     case white
@@ -16,9 +16,11 @@ nonisolated enum CanvasBackground: String, CaseIterable, Identifiable, Sendable 
     case peach
     case rose
     case custom
+    /// A picture from `BackgroundImageLibrary`; drawn by `CompositionView`, not as a `style`.
+    case image
 
-    /// The ready-made backgrounds, in the order shown in the inspector (everything but `custom`).
-    static var presets: [CanvasBackground] { allCases.filter { $0 != .custom } }
+    /// The ready-made backgrounds, in the order shown in the inspector (everything but `custom` and `image`).
+    static var presets: [CanvasBackground] { allCases.filter { $0 != .custom && $0 != .image } }
 
     var id: String { rawValue }
 
@@ -29,11 +31,11 @@ nonisolated enum CanvasBackground: String, CaseIterable, Identifiable, Sendable 
         }
     }
 
-    /// The preset's colours, or `nil` for `none` and `custom`.
+    /// The preset's colours, or `nil` for `none`, `custom` and `image`.
     /// Also the starting point when the user first switches to a custom background.
     var preset: CustomBackground? {
         switch self {
-        case .none, .custom: nil
+        case .none, .custom, .image: nil
         case .white: .solid(0xFFFFFF)
         case .midnight: .gradient(0x232526, 0x414345)
         case .violet: .gradient(0x667EEA, 0x764BA2)
@@ -44,12 +46,12 @@ nonisolated enum CanvasBackground: String, CaseIterable, Identifiable, Sendable 
         }
     }
 
-    /// Fill for the background, or `nil` for a transparent one.
+    /// Fill for the background, or `nil` for a transparent one or an image.
     /// - Parameter custom: The user's custom colours, used when this is `custom`;
     ///   `nil` (never customised) falls back to `CustomBackground.default`.
     func style(custom: CustomBackground?) -> AnyShapeStyle? {
         switch self {
-        case .none: nil
+        case .none, .image: nil
         case .custom: (custom ?? .default).style
         default: preset?.style
         }

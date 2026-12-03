@@ -8,6 +8,11 @@ struct EditorPreferences: Equatable {
     /// Colours for `CanvasBackground.custom`; `nil` until the user first picks Custom.
     /// Kept while a preset is selected, so switching back to Custom brings them back.
     var customBackground: CustomBackground?
+    /// File name in `BackgroundImageLibrary` for `CanvasBackground.image`; `nil` until one is chosen.
+    /// Kept while another background is selected, like `customBackground`.
+    var backgroundImage: String?
+    /// Blur radius for the background image, in points (`EditorModel.blurRange`).
+    var backgroundBlur: CGFloat = 0
     var annotationColor: AnnotationColor = .red
     var aspectRatio: CanvasAspectRatio = .auto
     var windowFrame: WindowFrameStyle = .none
@@ -20,6 +25,8 @@ struct EditorPreferences: Equatable {
         static let background = "editor.background"
         /// `CustomBackground` as JSON.
         static let customBackground = "editor.customBackground"
+        static let backgroundImage = "editor.backgroundImage"
+        static let backgroundBlur = "editor.backgroundBlur"
         static let annotationColor = "editor.annotationColor"
         static let aspectRatio = "editor.aspectRatio"
         static let windowFrame = "editor.windowFrame"
@@ -40,6 +47,11 @@ struct EditorPreferences: Equatable {
         preferences.customBackground = store.data(forKey: Key.customBackground)
             .flatMap { try? JSONDecoder().decode(CustomBackground.self, from: $0) }
             .flatMap { $0.isValid ? $0 : nil }
+        preferences.backgroundImage = store.string(forKey: Key.backgroundImage)
+            .flatMap { BackgroundImageLibrary.isValidFileName($0) ? $0 : nil }
+        if let blur = store.object(forKey: Key.backgroundBlur) as? Double {
+            preferences.backgroundBlur = CGFloat(blur).clamped(to: EditorModel.blurRange)
+        }
         if let color = store.string(forKey: Key.annotationColor).flatMap(AnnotationColor.init) {
             preferences.annotationColor = color
         }
@@ -52,7 +64,21 @@ struct EditorPreferences: Equatable {
         return preferences
     }
 
-    /// Fill for the background, or `nil` for a transparent one.
+    /// These preferences with a background image that no longer exists (removed, or dropped
+    /// from the recent list) forgotten. If it was the selected background, Violet is used instead.
+    func resolvingMissingImage(exists: (String) -> Bool) -> EditorPreferences {
+        var resolved = self
+        if let backgroundImage, !exists(backgroundImage) {
+            resolved.backgroundImage = nil
+        }
+        // An image background with no image (missing, or never stored) can't be drawn.
+        if resolved.background == .image, resolved.backgroundImage == nil {
+            resolved.background = Self.defaults.background
+        }
+        return resolved
+    }
+
+    /// Fill for the background, or `nil` for a transparent one or an image.
     var backgroundStyle: AnyShapeStyle? {
         background.style(custom: customBackground)
     }
@@ -66,6 +92,12 @@ struct EditorPreferences: Equatable {
         } else {
             store.removeObject(forKey: Key.customBackground)
         }
+        if let backgroundImage {
+            store.set(backgroundImage, forKey: Key.backgroundImage)
+        } else {
+            store.removeObject(forKey: Key.backgroundImage)
+        }
+        store.set(Double(backgroundBlur), forKey: Key.backgroundBlur)
         store.set(annotationColor.rawValue, forKey: Key.annotationColor)
         store.set(aspectRatio.rawValue, forKey: Key.aspectRatio)
         store.set(windowFrame.rawValue, forKey: Key.windowFrame)

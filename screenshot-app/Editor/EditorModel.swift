@@ -6,15 +6,30 @@ final class EditorModel {
     static let zoomRange: ClosedRange<CGFloat> = 0.1...8
     static let paddingRange: ClosedRange<CGFloat> = 0...160
     static let cornerRadiusRange: ClosedRange<CGFloat> = 0...32
+    static let blurRange: ClosedRange<CGFloat> = 0...40
 
     let screenshot: Screenshot
 
     // Styling is remembered between screenshots (see `EditorPreferences`).
     var padding: CGFloat { didSet { savePreferences() } }
     var cornerRadius: CGFloat { didSet { savePreferences() } }
-    var background: CanvasBackground { didSet { savePreferences() } }
+    var background: CanvasBackground {
+        didSet {
+            savePreferences()
+            updateBackgroundImage()
+        }
+    }
     /// Colours of the custom background; see `EditorPreferences.customBackground`.
     var customBackground: CustomBackground? { didSet { savePreferences() } }
+    /// The image for `CanvasBackground.image`; see `EditorPreferences.backgroundImage`.
+    /// Use `selectBackgroundImage(_:)` to show one.
+    private(set) var backgroundImage: String? {
+        didSet {
+            savePreferences()
+            updateBackgroundImage()
+        }
+    }
+    var backgroundBlur: CGFloat { didSet { savePreferences() } }
     var annotationColor: AnnotationColor { didSet { savePreferences() } }
     var aspectRatio: CanvasAspectRatio {
         didSet {
@@ -52,6 +67,16 @@ final class EditorModel {
     private(set) var textEditing: TextEditingSession?
 
     @ObservationIgnored private var pixelatedCache: CGImage?
+
+    /// The decoded background image while the image background is shown, loaded off the main
+    /// actor so `CompositionView` never decodes. Held here, so the editor keeps drawing it
+    /// even after the library drops it from its cache.
+    private(set) var backgroundCGImage: CGImage?
+    /// Which image `backgroundCGImage` is (or is being loaded), to skip redundant loads.
+    @ObservationIgnored private var shownBackgroundImage: String?
+    @ObservationIgnored private var backgroundLoad: Task<Void, Never>?
+    /// Where background images are stored.
+    @ObservationIgnored let backgroundLibrary: BackgroundImageLibrary
     /// Where styling is remembered.
     @ObservationIgnored private let preferencesStore: UserDefaults
 
@@ -64,19 +89,31 @@ final class EditorModel {
     ///   - document: Earlier edits to restore, e.g. when reopening from history;
     ///     `nil` starts with no annotations and the remembered style.
     ///   - preferencesStore: Where styling is remembered between screenshots.
-    init(screenshot: Screenshot, document: EditorDocument? = nil, preferencesStore: UserDefaults = .standard) {
-        let preferences = document?.preferences ?? .load(from: preferencesStore)
+    ///   - backgroundLibrary: Where background images are stored.
+    init(
+        screenshot: Screenshot,
+        document: EditorDocument? = nil,
+        preferencesStore: UserDefaults = .standard,
+        backgroundLibrary: BackgroundImageLibrary = .shared
+    ) {
+        // A remembered image may have been removed since, e.g. when reopening an old capture.
+        let preferences = (document?.preferences ?? .load(from: preferencesStore))
+            .resolvingMissingImage(exists: backgroundLibrary.contains)
         self.screenshot = screenshot
         self.preferencesStore = preferencesStore
+        self.backgroundLibrary = backgroundLibrary
         self.padding = preferences.padding
         self.cornerRadius = preferences.cornerRadius
         self.background = preferences.background
         self.customBackground = preferences.customBackground
+        self.backgroundImage = preferences.backgroundImage
+        self.backgroundBlur = preferences.backgroundBlur
         self.annotationColor = preferences.annotationColor
         self.aspectRatio = preferences.aspectRatio
         self.windowFrame = preferences.windowFrame
         self.frameTitle = document?.frameTitle ?? ""
         self.annotations = document?.annotations ?? []
+        updateBackgroundImage()
     }
 
     /// Current edits, for reopening the screenshot later.
@@ -90,6 +127,8 @@ final class EditorModel {
             cornerRadius: cornerRadius,
             background: background,
             customBackground: customBackground,
+            backgroundImage: backgroundImage,
+            backgroundBlur: backgroundBlur,
             annotationColor: annotationColor,
             aspectRatio: aspectRatio,
             windowFrame: windowFrame
@@ -105,6 +144,8 @@ final class EditorModel {
         cornerRadius = defaults.cornerRadius
         background = defaults.background
         customBackground = defaults.customBackground
+        backgroundImage = defaults.backgroundImage
+        backgroundBlur = defaults.backgroundBlur
         annotationColor = defaults.annotationColor
         aspectRatio = defaults.aspectRatio
         windowFrame = defaults.windowFrame
@@ -123,6 +164,66 @@ final class EditorModel {
     var editableCustomBackground: CustomBackground {
         get { customBackground ?? .default }
         set { customBackground = newValue }
+    }
+
+    // MARK: Background image
+
+    /// Copies the image at `url` into the background library and shows it.
+    func chooseBackgroundImage(contentsOf url: URL) async throws {
+        let name = try await backgroundLibrary.add(contentsOf: url)
+        selectBackgroundImage(name)
+    }
+
+    /// Shows one of the library's images as the background.
+    func selectBackgroundImage(_ name: String) {
+        guard backgroundLibrary.contains(name) else { return }
+        backgroundImage = name
+        background = .image
+    }
+
+    /// Deletes an image from the library. If it's the current background, Violet takes its place.
+    func removeBackgroundImage(_ name: String) {
+        backgroundLibrary.remove(name)
+        guard backgroundImage == name else { return }
+        backgroundImage = nil
+        if background == .image {
+            background = EditorPreferences.defaults.background
+        }
+    }
+
+    /// Makes sure the background image is decoded, for exporting before it finished loading.
+    func loadBackgroundImageNow() {
+        guard backgroundCGImage == nil, background == .image, let name = backgroundImage else { return }
+        backgroundCGImage = backgroundLibrary.loadImageNow(named: name)
+    }
+
+    /// Loads (or releases) the decoded image whenever the image background is selected or changes.
+    private func updateBackgroundImage() {
+        let name = background == .image ? backgroundImage : nil
+        guard name != shownBackgroundImage else { return }
+        shownBackgroundImage = name
+        backgroundLoad?.cancel()
+        backgroundLoad = nil
+
+        guard let name else {
+            backgroundCGImage = nil
+            return
+        }
+        if let cached = backgroundLibrary.cachedImage(named: name) {
+            backgroundCGImage = cached
+            return
+        }
+        backgroundCGImage = nil
+        backgroundLoad = Task { [weak self, backgroundLibrary] in
+            let image = await backgroundLibrary.loadImage(named: name)
+            guard let self, !Task.isCancelled, shownBackgroundImage == name else { return }
+            if let image {
+                backgroundCGImage = image
+            } else {
+                // Deleted or damaged behind our back: fall back like a missing file.
+                removeBackgroundImage(name)
+            }
+        }
     }
 
     private func savePreferences() {

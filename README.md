@@ -16,7 +16,7 @@
 - 🖼️ **Any image, not just captures** — open a file, paste from the clipboard or drop an image on the menu bar icon
 - 🧊 **Frozen screen** — menus, tooltips and hover states stay put while you select
 - 🔍 **Pixel-perfect selection** — magnifier loupe, crosshair and snapping to window edges
-- 🎨 **Presentation-ready in one step** — gradient or custom-colour backgrounds, aspect ratio presets for social posts, macOS window frames, padding, rounded corners and a soft shadow
+- 🎨 **Presentation-ready in one step** — gradient, custom-colour or image backgrounds, aspect ratio presets for social posts, macOS window frames, padding, rounded corners and a soft shadow
 - ✏️ **Markup tools** — arrows, boxes, text, numbered steps and pixelation for sensitive data
 - 📋 **Copy or save** — Retina-resolution PNG to the clipboard, Downloads or any folder you choose
 - 🕘 **Recent captures** — reopen any of your last 10 screenshots, annotations included
@@ -62,6 +62,7 @@
 
 - **Background presets** — 6 hand-picked gradients (Violet, Sky, Mint, Peach, Rose, Midnight), plain white, or transparent.
 - **Custom backgrounds** — your own solid colour or two-colour gradient (↘ ↓ → ↗), picked with the standard macOS colour panel and shown live on the canvas. Your colours are kept when you switch to a preset and back.
+- **Image backgrounds** — use a wallpaper, photo or brand image (PNG, JPEG, HEIC): click **Choose Image…** or drop an image file onto the background swatches. It fills the canvas at any aspect ratio, cropped at the edges and never stretched, with an optional **Blur** (0–40) so busy photos don't compete with the screenshot. Your last 6 images stay as swatches; right-click one to remove it.
 - **Aspect ratio presets** — Auto, 16:9 (X, LinkedIn, YouTube), 1:1, 4:5 (portrait posts) or 9:16 (stories), so feeds never crop your image. The screenshot stays centred and the background fills the extra space.
 - **Adjustable padding** (0–160 pt) and **rounded corners** (0–32 pt).
 - **Window frame** — wrap any capture in a light or dark macOS window, with traffic lights and an optional title (e.g. a file name). The title bar sits above the screenshot, so nothing is covered.
@@ -195,7 +196,7 @@ Both can be changed in **Settings → Shortcuts**.
 
 ## Privacy
 
-Glance works entirely offline. Screenshots exist only in memory (including Recent Captures, which is cleared when you quit), on your clipboard, or in the folder you save them to. Nothing is collected, uploaded or shared. It runs in the macOS App Sandbox: the only access it has is Screen Recording (to capture), your Downloads folder, the save folder you pick yourself, and the images you choose to open.
+Glance works entirely offline. Screenshots exist only in memory (including Recent Captures, which is cleared when you quit), on your clipboard, or in the folder you save them to. Images you choose as backgrounds are copied (downscaled) into Glance's own folder inside its sandbox container, so they keep working if the original moves; removing one from the list deletes its copy. Nothing is collected, uploaded or shared. It runs in the macOS App Sandbox: the only access it has is Screen Recording (to capture), your Downloads folder, the save folder you pick yourself, and the images you choose to open.
 
 ---
 

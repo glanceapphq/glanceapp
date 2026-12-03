@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// Callbacks from the editor UI to its window controller.
 struct EditorActions {
@@ -291,6 +292,8 @@ private struct ColorDot: View {
 private struct EditorInspector: View {
     @Bindable var model: EditorModel
     @FocusState private var isTitleFocused: Bool
+    @State private var isDropTargeted = false
+    @State private var imageErrorMessage: String?
 
     private let swatchColumns = Array(repeating: GridItem(.fixed(36), spacing: 8), count: 4)
 
@@ -306,12 +309,21 @@ private struct EditorInspector: View {
             Button("Reset to Defaults", action: model.resetStyle)
                 .controlSize(.small)
                 .disabled(model.hasDefaultStyle)
-                .help("Restore default background, aspect, padding, corner radius, frame and arrow color")
+                .help("Restore default background, blur, aspect, padding, corner radius, frame and arrow color")
                 .padding([.horizontal, .bottom], 16)
                 .padding(.top, 8)
         }
         .onChange(of: isTitleFocused) { _, isFocused in
             model.isTypingInInspector = isFocused
+        }
+        .alert(
+            "Couldn’t use the image",
+            isPresented: Binding(get: { imageErrorMessage != nil }, set: { if !$0 { imageErrorMessage = nil } }),
+            presenting: imageErrorMessage
+        ) { _ in
+            Button("OK") {}
+        } message: { message in
+            Text(message)
         }
     }
 
@@ -327,6 +339,40 @@ private struct EditorInspector: View {
                     CustomBackgroundSwatch(custom: model.customBackground, isSelected: model.background == .custom) {
                         model.selectCustomBackground()
                     }
+                    ForEach(model.backgroundLibrary.fileNames, id: \.self) { name in
+                        ImageBackgroundSwatch(
+                            thumbnail: model.backgroundLibrary.thumbnails[name],
+                            isSelected: model.background == .image && model.backgroundImage == name,
+                            select: { model.selectBackgroundImage(name) },
+                            remove: { model.removeBackgroundImage(name) }
+                        )
+                    }
+                    ChooseImageSwatch(action: chooseBackgroundImage)
+                }
+                // Dropping an image file anywhere on the swatches sets it as the background.
+                .dropDestination(for: URL.self) { urls, _ in
+                    guard let url = urls.first(where: Self.isImageFile) else { return false }
+                    useBackgroundImage(at: url)
+                    return true
+                } isTargeted: {
+                    isDropTargeted = $0
+                }
+                .overlay {
+                    if isDropTargeted {
+                        RoundedRectangle(cornerRadius: 8)
+                            .strokeBorder(Color.accentColor, lineWidth: 2)
+                            .padding(-4)
+                    }
+                }
+
+                if model.background == .image {
+                    HStack(spacing: 8) {
+                        Text("Blur")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                        SliderRow(value: $model.backgroundBlur, range: EditorModel.blurRange)
+                    }
+                    .help("Blur the image so it doesn’t compete with the screenshot")
                 }
 
                 // Inline rather than in a popover: a transient popover can close when the colour
@@ -370,6 +416,34 @@ private struct EditorInspector: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+extension EditorInspector {
+    private func chooseBackgroundImage() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = BackgroundImageLibrary.supportedTypes
+        panel.message = "Choose an image for the background."
+        panel.prompt = "Choose"
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        useBackgroundImage(at: url)
+    }
+
+    private func useBackgroundImage(at url: URL) {
+        Task {
+            do {
+                try await model.chooseBackgroundImage(contentsOf: url)
+            } catch {
+                imageErrorMessage = error.localizedDescription
+            }
+        }
+    }
+
+    private static func isImageFile(_ url: URL) -> Bool {
+        guard url.isFileURL else { return false }
+        let type = (try? url.resourceValues(forKeys: [.contentTypeKey]))?.contentType
+            ?? UTType(filenameExtension: url.pathExtension)
+        return type?.conforms(to: .image) ?? false
     }
 }
 
@@ -531,6 +605,76 @@ private struct CustomBackgroundSwatch: View {
         .help("Custom colours")
         .accessibilityLabel("Custom")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+}
+
+/// A swatch's 36 pt tile with a selection ring, for the image swatches.
+private struct SwatchButton<Content: View>: View {
+    let isSelected: Bool
+    let help: String
+    let action: () -> Void
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        Button(action: action) {
+            ZStack {
+                content
+                RoundedRectangle(cornerRadius: 6)
+                    .strokeBorder(.separator)
+            }
+            .frame(width: 36, height: 36)
+            .clipShape(.rect(cornerRadius: 6))
+            .padding(2)
+            .overlay {
+                if isSelected {
+                    RoundedRectangle(cornerRadius: 8)
+                        .strokeBorder(Color.accentColor, lineWidth: 2)
+                }
+            }
+        }
+        .buttonStyle(.plain)
+        .help(help)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+}
+
+/// One of the recent background images. Its context menu removes it (and deletes its copy).
+private struct ImageBackgroundSwatch: View {
+    /// `nil` while the preview is still being decoded.
+    let thumbnail: NSImage?
+    let isSelected: Bool
+    let select: () -> Void
+    let remove: () -> Void
+
+    var body: some View {
+        SwatchButton(isSelected: isSelected, help: "Background image", action: select) {
+            if let thumbnail {
+                Image(nsImage: thumbnail)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: 36, height: 36)
+            } else {
+                Rectangle().fill(.quaternary)
+            }
+        }
+        .accessibilityLabel("Background image")
+        .contextMenu {
+            Button("Remove", role: .destructive, action: remove)
+        }
+    }
+}
+
+/// The last swatch: picks a new background image with the open panel.
+private struct ChooseImageSwatch: View {
+    let action: () -> Void
+
+    var body: some View {
+        SwatchButton(isSelected: false, help: "Choose Image… (or drop an image here)", action: action) {
+            Rectangle().fill(.quaternary)
+            Image(systemName: "photo.badge.plus")
+                .foregroundStyle(.secondary)
+        }
+        .accessibilityLabel("Choose Image")
     }
 }
 
