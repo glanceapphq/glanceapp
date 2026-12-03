@@ -36,7 +36,11 @@ struct CompositionView: View {
         .padding(.top, layout.frameRect.minY)
         .frame(width: layout.size.width, height: layout.size.height, alignment: .topLeading)
         .background {
-            if let style = model.preferences.backgroundStyle {
+            if model.background == .image {
+                if let image = model.backgroundCGImage {
+                    BackgroundImageLayer(image: image, blur: model.backgroundBlur, canvasSize: layout.size)
+                }
+            } else if let style = model.preferences.backgroundStyle {
                 Rectangle().fill(style)
             }
         }
@@ -47,5 +51,30 @@ struct CompositionView: View {
             )
         }
         .clipped()
+    }
+}
+
+/// The background image, cover-filled into the canvas and optionally blurred.
+private struct BackgroundImageLayer: View {
+    let image: CGImage
+    let blur: CGFloat
+    let canvasSize: CGSize
+
+    var body: some View {
+        // Blurring near an edge mixes in what's beyond it. Cover-filling a canvas grown by the
+        // blur radius keeps real pixels there, and `opaque` stops any transparency creeping in,
+        // so edges are neither see-through nor darkened. The overflow is clipped.
+        let rect = CoverFill.rect(
+            imageSize: CGSize(width: image.width, height: image.height),
+            canvasSize: CGSize(width: canvasSize.width + blur * 2, height: canvasSize.height + blur * 2)
+        )
+        Image(decorative: image, scale: 1)
+            .resizable()
+            .interpolation(.high)
+            .frame(width: rect.width, height: rect.height)
+            .blur(radius: blur, opaque: true)
+            .position(x: rect.midX - blur, y: rect.midY - blur)
+            .frame(width: canvasSize.width, height: canvasSize.height)
+            .clipped()
     }
 }

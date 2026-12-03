@@ -12,7 +12,7 @@ Have an idea or want to vote? 👍 an issue, or start a thread in [Discussions �
 
 ## Now
 
-_Picking the next item from the list below._
+- [ ] Image backgrounds — [#9](https://github.com/glanceapphq/glanceapp/issues/9)
 
 ## Next
 
@@ -23,9 +23,6 @@ _Picking the next item from the list below._
 - [ ] Highlighter, ellipse, line and freehand tools
 - [ ] Spotlight: dim everything except the area that matters
 - [ ] Blur as an alternative to pixelation
-
-**More looks**
-- [ ] Image backgrounds — [#9](https://github.com/glanceapphq/glanceapp/issues/9)
 
 **Smarter**
 - [ ] Copy text from anywhere on screen (OCR, on-device)

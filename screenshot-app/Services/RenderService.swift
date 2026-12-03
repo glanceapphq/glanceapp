@@ -25,6 +25,8 @@ struct RenderedImage {
 /// native scale, so the output matches what's on screen pixel for pixel.
 struct RenderService {
     func render(_ model: EditorModel) throws -> RenderedImage {
+        // Exporting right after opening must not miss a background image still loading.
+        model.loadBackgroundImageNow()
         let renderer = ImageRenderer(content: CompositionView(model: model))
         renderer.scale = model.screenshot.scale
         renderer.proposedSize = ProposedViewSize(model.canvasSize)
