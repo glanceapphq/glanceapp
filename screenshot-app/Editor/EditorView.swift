@@ -7,6 +7,10 @@ struct EditorActions {
     let close: () -> Void
     let copy: () -> Void
     let save: () -> Void
+    /// Renders the composition for dragging out of the editor; `nil` if rendering failed.
+    let makeDragPayload: () -> EditorDragPayload?
+    /// A drag ended; `true` if the image was dropped somewhere.
+    let dragEnded: (Bool) -> Void
 }
 
 /// Root view of the editor window: toolbar, zoomable canvas and inspector.
@@ -161,6 +165,8 @@ private struct EditorToolbar: View {
             Divider().frame(height: 20)
 
             HStack(spacing: 8) {
+                DragHandle(model: model, makePayload: actions.makeDragPayload, onDragEnd: actions.dragEnded)
+
                 Button("Copy", action: actions.copy)
                     .buttonStyle(.bordered)
                     .keyboardShortcut(unlessEditingText(KeyboardShortcut("c", modifiers: .command)))

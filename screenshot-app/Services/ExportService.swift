@@ -101,15 +101,21 @@ struct ExportService {
         }
     }
 
-    // MARK: - Private
+    /// A pasteboard item for dragging the image into another app or to Finder,
+    /// carrying the same data as `copyToPasteboard` plus a file promise named like `save`.
+    func dragItem(for image: RenderedImage, date: Date = .now) -> ImageDragItem {
+        ImageDragItem(pngData: image.pngData, tiffData: image.tiffData, fileName: "\(Self.fileBaseName(for: date)).png")
+    }
 
     /// macOS-style name, e.g. "Screenshot 2026-11-07 at 15.04.32".
-    private static func fileBaseName(for date: Date) -> String {
+    static func fileBaseName(for date: Date) -> String {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.dateFormat = "yyyy-MM-dd 'at' HH.mm.ss"
         return "Screenshot \(formatter.string(from: date))"
     }
+
+    // MARK: - Private
 
     private func uniqueFileURL(in directory: URL, baseName: String) -> URL {
         var url = directory.appending(path: "\(baseName).png")
