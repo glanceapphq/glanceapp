@@ -197,7 +197,7 @@ private extension EditorTool {
     var cursor: NSCursor {
         switch self {
         case .text: .iBeam
-        case .arrow, .rectangle, .counter, .pixelate: .crosshair
+        case .arrow, .rectangle, .counter, .pixelate, .spotlight: .crosshair
         }
     }
 }

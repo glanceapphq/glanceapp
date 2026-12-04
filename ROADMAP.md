@@ -12,7 +12,7 @@ Have an idea or want to vote? 👍 an issue, or start a thread in [Discussions �
 
 ## Now
 
-_Picking the next item from the list below._
+- [ ] Spotlight: dim everything except the area that matters — [#13](https://github.com/glanceapphq/glanceapp/issues/13)
 
 ## Next
 
@@ -21,7 +21,6 @@ _Picking the next item from the list below._
 
 **More ways to mark up**
 - [ ] Highlighter, ellipse, line and freehand tools
-- [ ] Spotlight: dim everything except the area that matters
 - [ ] Blur as an alternative to pixelation
 
 **Smarter**

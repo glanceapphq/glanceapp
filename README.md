@@ -17,7 +17,7 @@
 - 🧊 **Frozen screen** — menus, tooltips and hover states stay put while you select
 - 🔍 **Pixel-perfect selection** — magnifier loupe, crosshair and snapping to window edges
 - 🎨 **Presentation-ready in one step** — gradient, custom-colour or image backgrounds, aspect ratio presets for social posts, macOS window frames, padding, rounded corners and a soft shadow
-- ✏️ **Markup tools** — arrows, boxes, text, numbered steps and pixelation for sensitive data
+- ✏️ **Markup tools** — arrows, boxes, text, numbered steps and pixelation for sensitive data, and a spotlight to dim everything else
 - 📋 **Copy or save** — Retina-resolution PNG to the clipboard, Downloads or any folder you choose
 - 🕘 **Recent captures** — reopen any of your last 10 screenshots, annotations included
 - 🔒 **Private by design** — no accounts, no cloud, no network access
@@ -81,6 +81,7 @@
 | **T** Text | **T** | Add a label. Click, type, press Enter. Double-click a label to edit it. |
 | ① Counter | **N** | Number the steps in a flow — each click adds the next number. |
 | ▦ Pixelate | **P** | Hide emails, names, tokens and other sensitive data. |
+| ◎ Spotlight | **S** | Dim everything except the area that matters. Draw several to keep more areas bright. |
 
 - **6 colours** — red, orange, yellow, green, blue, white.
 - **Edit after drawing** — click any annotation to select it, drag to move (**Shift** locks the axis), **⌫** to delete, or pick a colour to recolour it.
@@ -158,7 +159,7 @@ Both can be changed in **Settings → Shortcuts**.
 
 | Shortcut | Action |
 |---|---|
-| A · R · T · N · P | Arrow · Rectangle · Text · Counter · Pixelate |
+| A · R · T · N · P · S | Arrow · Rectangle · Text · Counter · Pixelate · Spotlight |
 | Shift (while drawing or resizing) | 45° arrows · square rectangles · axis-locked moves |
 | Double-click text | Edit the label |
 | ⌫ | Delete selected annotation |
@@ -217,7 +218,7 @@ screenshot-app/
 GlanceTests/     XCTest unit tests (⌘U)
 ```
 
-**Tests:** press **⌘U** in Xcode or run `xcodebuild test -scheme screenshot-app -destination 'platform=macOS'`. They cover annotation editing and resizing, undo, text editing, selection snapping and cropping, canvas layout per aspect ratio, rendering and pixelation, opening images (DPI, orientation, clipboard), hot keys, preferences and capture history. Tests run inside the app as their host, which skips the menu bar item and global hot keys, and use throwaway defaults suites, so they never touch your settings.
+**Tests:** press **⌘U** in Xcode or run `xcodebuild test -scheme screenshot-app -destination 'platform=macOS'`. They cover annotation editing and resizing, undo, text editing, selection snapping and cropping, canvas layout per aspect ratio, rendering, pixelation and spotlights, opening images (DPI, orientation, clipboard), hot keys, preferences and capture history. Tests run inside the app as their host, which skips the menu bar item and global hot keys, and use throwaway defaults suites, so they never touch your settings.
 
 Design notes:
 
