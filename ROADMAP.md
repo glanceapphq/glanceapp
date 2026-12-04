@@ -12,7 +12,7 @@ Have an idea or want to vote? 👍 an issue, or start a thread in [Discussions �
 
 ## Now
 
-- [ ] Spotlight: dim everything except the area that matters — [#13](https://github.com/glanceapphq/glanceapp/issues/13)
+_Picking the next item from the list below._
 
 ## Next
 
@@ -46,6 +46,7 @@ Have an idea or want to vote? 👍 an issue, or start a thread in [Discussions �
 
 ## Shipped
 
+- **1.6** — Spotlight: dim everything except the areas that matter, with annotations staying readable on top
 - **1.5** — Image backgrounds: your own wallpaper or photo behind the screenshot, cover-filled, with optional blur
 - **1.4** — Custom backgrounds: your own solid colour or two-colour gradient in four directions
 - **1.3** — macOS-style window frame: light or dark title bar with traffic lights and an optional title
