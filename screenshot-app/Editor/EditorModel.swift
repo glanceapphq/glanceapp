@@ -264,6 +264,13 @@ final class EditorModel {
         }
     }
 
+    /// Areas left bright while the rest of the screenshot is dimmed.
+    var spotlights: [SpotlightAnnotation] {
+        visibleAnnotations.compactMap {
+            if case .spotlight(let spotlight) = $0 { spotlight } else { nil }
+        }
+    }
+
     /// Pixelated copy of the screenshot, created on first use.
     var pixelatedScreenshot: CGImage? {
         if pixelatedCache == nil {
@@ -352,7 +359,7 @@ final class EditorModel {
                 addAnnotation(.counter(CounterAnnotation(center: point, number: nextCounterNumber, color: annotationColor)))
             case .text:
                 textEditing = TextEditingSession(origin: point, color: annotationColor)
-            case .arrow, .rectangle, .pixelate, nil:
+            case .arrow, .rectangle, .pixelate, .spotlight, nil:
                 break
             }
 
@@ -372,6 +379,8 @@ final class EditorModel {
                 draft = .rectangle(RectangleAnnotation(rect: CGRect(corner: start, to: end, square: isConstrained), color: annotationColor))
             case .pixelate:
                 draft = .pixelate(PixelateAnnotation(rect: CGRect(corner: start, to: end, square: isConstrained)))
+            case .spotlight:
+                draft = .spotlight(SpotlightAnnotation(rect: CGRect(corner: start, to: end, square: isConstrained)))
             case .text, .counter, nil:
                 break
             }
@@ -527,6 +536,7 @@ final class EditorModel {
         case .arrow(let arrow): arrow.length >= 4
         case .rectangle(let rectangle): rectangle.rect.width >= 4 && rectangle.rect.height >= 4
         case .pixelate(let pixelate): pixelate.rect.width >= 4 && pixelate.rect.height >= 4
+        case .spotlight(let spotlight): spotlight.rect.width >= 4 && spotlight.rect.height >= 4
         case .text, .counter: true
         }
     }

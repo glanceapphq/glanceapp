@@ -8,6 +8,7 @@ enum EditorTool: String, CaseIterable, Identifiable {
     case text
     case counter
     case pixelate
+    case spotlight
 
     var id: String { rawValue }
 
@@ -20,6 +21,7 @@ enum EditorTool: String, CaseIterable, Identifiable {
         case .text: "textformat"
         case .counter: "1.circle"
         case .pixelate: "checkerboard.rectangle"
+        case .spotlight: "light.max"
         }
     }
 
@@ -31,6 +33,7 @@ enum EditorTool: String, CaseIterable, Identifiable {
         case .text: "t"
         case .counter: "n"
         case .pixelate: "p"
+        case .spotlight: "s"
         }
     }
 }
@@ -73,6 +76,7 @@ nonisolated enum Annotation: Identifiable, Sendable {
     case text(TextAnnotation)
     case counter(CounterAnnotation)
     case pixelate(PixelateAnnotation)
+    case spotlight(SpotlightAnnotation)
 
     var id: UUID {
         switch self {
@@ -81,6 +85,7 @@ nonisolated enum Annotation: Identifiable, Sendable {
         case .text(let text): text.id
         case .counter(let counter): counter.id
         case .pixelate(let pixelate): pixelate.id
+        case .spotlight(let spotlight): spotlight.id
         }
     }
 }
@@ -187,6 +192,19 @@ nonisolated struct PixelateAnnotation: Identifiable, Sendable {
     var rect: CGRect
 }
 
+/// An area of the screenshot left bright while the rest of it is dimmed (see `SpotlightLayer`).
+nonisolated struct SpotlightAnnotation: Identifiable, Sendable {
+    /// Corner radius of the bright area, so it doesn't look like a hard cut.
+    static let cornerRadius: CGFloat = 6
+
+    let id = UUID()
+    var rect: CGRect
+
+    var path: Path {
+        Path(roundedRect: rect, cornerRadius: min(Self.cornerRadius, rect.width / 2, rect.height / 2))
+    }
+}
+
 // MARK: - Editing geometry
 
 nonisolated extension Annotation {
@@ -203,6 +221,8 @@ nonisolated extension Annotation {
             counter.circle.boundingRect
         case .pixelate(let pixelate):
             pixelate.rect
+        case .spotlight(let spotlight):
+            spotlight.rect
         }
     }
 
@@ -210,7 +230,7 @@ nonisolated extension Annotation {
     ///
     /// - Parameters:
     ///   - tolerance: Extra slack around thin shapes, in points.
-    ///   - includeInterior: Whether the inside of outlined shapes (rectangle, pixelate) counts.
+    ///   - includeInterior: Whether the inside of outlined shapes (rectangle, pixelate, spotlight) counts.
     ///     When `false` only their edges do, so new annotations can be drawn inside them.
     func contains(_ point: CGPoint, tolerance: CGFloat, includeInterior: Bool) -> Bool {
         switch self {
@@ -220,6 +240,10 @@ nonisolated extension Annotation {
             return Self.outline(rectangle.rect, contains: point, halfWidth: rectangle.lineWidth / 2 + tolerance, includeInterior: includeInterior)
         case .pixelate(let pixelate):
             return Self.outline(pixelate.rect, contains: point, halfWidth: tolerance, includeInterior: includeInterior)
+        case .spotlight(let spotlight):
+            // Like a rectangle, the inside only counts without a tool: spotlights are where
+            // arrows and labels usually go, so drawing inside one mustn't grab it instead.
+            return Self.outline(spotlight.rect, contains: point, halfWidth: tolerance, includeInterior: includeInterior)
         case .text, .counter:
             return bounds.insetBy(dx: -tolerance, dy: -tolerance).contains(point)
         }
@@ -248,10 +272,13 @@ nonisolated extension Annotation {
         case .pixelate(var pixelate):
             pixelate.rect = pixelate.rect.offsetBy(dx: offset.width, dy: offset.height)
             return .pixelate(pixelate)
+        case .spotlight(var spotlight):
+            spotlight.rect = spotlight.rect.offsetBy(dx: offset.width, dy: offset.height)
+            return .spotlight(spotlight)
         }
     }
 
-    /// The same annotation in `color`, or `nil` if it has no color (pixelate).
+    /// The same annotation in `color`, or `nil` if it has no color (pixelate, spotlight).
     func recolored(_ color: AnnotationColor) -> Annotation? {
         switch self {
         case .arrow(var arrow):
@@ -266,7 +293,7 @@ nonisolated extension Annotation {
         case .counter(var counter):
             counter.color = color
             return .counter(counter)
-        case .pixelate:
+        case .pixelate, .spotlight:
             return nil
         }
     }
@@ -275,7 +302,7 @@ nonisolated extension Annotation {
     var handles: [AnnotationHandle] {
         switch self {
         case .arrow: [.start, .end]
-        case .rectangle, .pixelate: [.topLeft, .top, .topRight, .right, .bottomRight, .bottom, .bottomLeft, .left]
+        case .rectangle, .pixelate, .spotlight: [.topLeft, .top, .topRight, .right, .bottomRight, .bottom, .bottomLeft, .left]
         case .text, .counter: [.bottomRight]
         }
     }
@@ -307,6 +334,10 @@ nonisolated extension Annotation {
         case .pixelate(var pixelate):
             pixelate.rect = pixelate.rect.resized(handle, by: offset, square: constrained)
             return .pixelate(pixelate)
+
+        case .spotlight(var spotlight):
+            spotlight.rect = spotlight.rect.resized(handle, by: offset, square: constrained)
+            return .spotlight(spotlight)
 
         case .text(var text):
             // Scale the font so the text's corner follows the pointer.
@@ -419,7 +450,7 @@ nonisolated extension CGRect {
 
 // MARK: - Rendering
 
-/// Draws vector annotations (everything except pixelation) over the composition.
+/// Draws vector annotations (everything except pixelation and spotlights) over the composition.
 struct AnnotationLayer: View {
     let annotations: [Annotation]
     /// Position of the screenshot's top-left corner within the layer.
@@ -451,8 +482,9 @@ struct AnnotationLayer: View {
                         .foregroundStyle(counter.color.contrastingColor)
                     context.draw(label, at: counter.center, anchor: .center)
 
-                case .pixelate:
-                    // Drawn by `PixelationLayer`, underneath everything else.
+                case .pixelate, .spotlight:
+                    // Drawn on the screenshot itself, underneath everything else:
+                    // pixelation by `PixelationLayer`, dimming by `SpotlightLayer`.
                     break
                 }
             }
@@ -481,6 +513,35 @@ private nonisolated struct RectsShape: Shape {
         var path = Path()
         path.addRects(rects)
         return path
+    }
+}
+
+/// Dims the screenshot everywhere except inside the spotlights. Sized and positioned like the screenshot.
+///
+/// It sits on the screenshot rather than in `AnnotationLayer`, so the screenshot's clip
+/// (rounded corners, square under a window frame's title bar) shapes the dimming too, and the
+/// background, padding and title bar stay undimmed. Annotations are drawn above it.
+struct SpotlightLayer: View {
+    static let dimming = Color.black.opacity(0.55)
+
+    let spotlights: [SpotlightAnnotation]
+
+    var body: some View {
+        SpotlightShape(spotlights: spotlights)
+            .fill(Self.dimming)
+            .allowsHitTesting(false)
+    }
+}
+
+/// The screenshot minus the union of the spotlights.
+nonisolated struct SpotlightShape: Shape {
+    let spotlights: [SpotlightAnnotation]
+
+    func path(in rect: CGRect) -> Path {
+        // Union first, then subtract: with even-odd filling alone, overlapping spotlights
+        // would turn dark again where they overlap.
+        let bright = spotlights.reduce(Path()) { $0.union($1.path) }
+        return Path(rect).subtracting(bright)
     }
 }
 

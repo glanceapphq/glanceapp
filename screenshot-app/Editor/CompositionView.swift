@@ -11,6 +11,7 @@ struct CompositionView: View {
     var body: some View {
         let screenshot = model.screenshot
         let pixelatedRects = model.pixelatedRects
+        let spotlights = model.spotlights
         let layout = model.layout
 
         VStack(spacing: 0) {
@@ -21,6 +22,12 @@ struct CompositionView: View {
                 .overlay {
                     if !pixelatedRects.isEmpty, let pixelated = model.pixelatedScreenshot {
                         PixelationLayer(pixelatedImage: pixelated, scale: screenshot.scale, rects: pixelatedRects)
+                    }
+                }
+                .overlay {
+                    // Above pixelation, below the other annotations (`AnnotationLayer`).
+                    if !spotlights.isEmpty {
+                        SpotlightLayer(spotlights: spotlights)
                     }
                 }
         }
