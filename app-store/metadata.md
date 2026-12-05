@@ -54,6 +54,7 @@ PRESENTATION-READY IN ONE STEP
 MARK IT UP
 • Arrows, rectangles, text, numbered steps and pixelation
 • Spotlight: dim everything except the areas that matter
+• Highlighter that marks text like a real marker, keeping it crisp
 • Six colours
 • Move, resize, recolour and edit annotations after drawing
 • Full undo and redo
@@ -75,9 +76,9 @@ Words already in the name and subtitle are indexed on their own, so they aren't 
 
 screen capture,markup,annotate,snip,snipping,screen grab,arrow,highlight,pixelate,blur,clipboard
 
-## What's New (1.6)
+## What's New (1.7)
 
-New Spotlight tool: draw a rectangle (or press S) and everything else on the screenshot is dimmed, so the eye goes straight to what matters. Draw several spotlights to keep more than one area bright. Arrows, labels and numbers stay bright on top of the dimmed area, and spotlights can be moved, resized and deleted like any other annotation. The background, padding and window frame are never dimmed.
+New Highlighter tool: drag over a line of text or a value (or press H) to mark it like a marker on paper. The colour tints the area while the text underneath stays crisp and readable, in any of the six colours, white included. Hold Shift to keep the height and sweep along a line. Highlights sit under arrows, boxes and labels, and can be moved, resized, recoloured and deleted like any other annotation. Also fixed: clicking an arrow or label drawn over a spotlight or pixelated area now selects it, whichever was added first.
 
 ## App Review Information
 
