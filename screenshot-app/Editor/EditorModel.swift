@@ -62,6 +62,8 @@ final class EditorModel {
     private var redoStack: [[Annotation]] = []
     /// In-progress move or resize of the selected annotation.
     @ObservationIgnored private var annotationDrag: AnnotationDrag?
+    /// Vertical extent a highlight being drawn keeps while Shift is held; see `HighlightAnnotation.band`.
+    @ObservationIgnored private var highlightBand: ClosedRange<CGFloat>?
 
     /// Text currently being typed, or `nil` when not editing text.
     private(set) var textEditing: TextEditingSession?
@@ -264,6 +266,13 @@ final class EditorModel {
         }
     }
 
+    /// Highlights, in drawing order.
+    var highlights: [HighlightAnnotation] {
+        visibleAnnotations.compactMap {
+            if case .highlight(let highlight) = $0 { highlight } else { nil }
+        }
+    }
+
     /// Areas left bright while the rest of the screenshot is dimmed.
     var spotlights: [SpotlightAnnotation] {
         visibleAnnotations.compactMap {
@@ -359,7 +368,7 @@ final class EditorModel {
                 addAnnotation(.counter(CounterAnnotation(center: point, number: nextCounterNumber, color: annotationColor)))
             case .text:
                 textEditing = TextEditingSession(origin: point, color: annotationColor)
-            case .arrow, .rectangle, .pixelate, .spotlight, nil:
+            case .arrow, .rectangle, .highlighter, .pixelate, .spotlight, nil:
                 break
             }
 
@@ -377,6 +386,18 @@ final class EditorModel {
                 draft = .arrow(ArrowAnnotation(start: start, end: end, color: annotationColor))
             case .rectangle:
                 draft = .rectangle(RectangleAnnotation(rect: CGRect(corner: start, to: end, square: isConstrained), color: annotationColor))
+            case .highlighter:
+                // Shift locks the band where it is when pressed; releasing it frees the height again.
+                if isConstrained {
+                    // From the previous draft, not this event: the pointer may already have moved.
+                    var drawn: CGRect?
+                    if case .highlight(let highlight) = draft { drawn = highlight.rect }
+                    highlightBand = highlightBand ?? HighlightAnnotation.band(drawn: drawn, start: start)
+                } else {
+                    highlightBand = nil
+                }
+                let rect = HighlightAnnotation.rect(from: start, to: end, band: highlightBand)
+                draft = .highlight(HighlightAnnotation(rect: rect, color: annotationColor))
             case .pixelate:
                 draft = .pixelate(PixelateAnnotation(rect: CGRect(corner: start, to: end, square: isConstrained)))
             case .spotlight:
@@ -398,6 +419,7 @@ final class EditorModel {
                 addAnnotation(draft)
             }
             draft = nil
+            highlightBand = nil
         }
     }
 
@@ -495,12 +517,17 @@ final class EditorModel {
             .handle
     }
 
-    /// Topmost annotation under `point`. Hit slack stays constant on screen regardless of zoom.
+    /// Topmost annotation under `point`, in the order they appear on the canvas: by drawing layer
+    /// first (an arrow over a spotlight wins whichever was added first), then the newest.
+    /// Hit slack stays constant on screen regardless of zoom.
     private func annotation(at point: CGPoint) -> Annotation? {
         let tolerance = 6 / zoom
-        // Without a tool, clicking inside outlined shapes selects them too.
+        // Without a tool, clicking inside area shapes selects them too.
         let includeInterior = activeTool == nil
-        return annotations.last { $0.contains(point, tolerance: tolerance, includeInterior: includeInterior) }
+        return annotations.enumerated()
+            .filter { $0.element.contains(point, tolerance: tolerance, includeInterior: includeInterior) }
+            .max { ($0.element.drawingLayer, $0.offset) < ($1.element.drawingLayer, $1.offset) }?
+            .element
     }
 
     /// Moves the dragged annotation, or resizes it when a handle is being dragged.
@@ -535,6 +562,7 @@ final class EditorModel {
         switch annotation {
         case .arrow(let arrow): arrow.length >= 4
         case .rectangle(let rectangle): rectangle.rect.width >= 4 && rectangle.rect.height >= 4
+        case .highlight(let highlight): highlight.rect.width >= 4 && highlight.rect.height >= 4
         case .pixelate(let pixelate): pixelate.rect.width >= 4 && pixelate.rect.height >= 4
         case .spotlight(let spotlight): spotlight.rect.width >= 4 && spotlight.rect.height >= 4
         case .text, .counter: true

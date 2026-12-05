@@ -52,6 +52,15 @@ struct CompositionView: View {
             }
         }
         .overlay {
+            // Above the screenshot, its pixelation and spotlights; below the other annotations.
+            // Over the whole canvas rather than on the screenshot, like `AnnotationLayer`,
+            // so a highlight isn't cut off at the screenshot's edge.
+            let highlights = model.highlights
+            if !highlights.isEmpty {
+                HighlightLayer(highlights: highlights, origin: layout.screenshotOrigin)
+            }
+        }
+        .overlay {
             AnnotationLayer(
                 annotations: model.visibleAnnotations,
                 origin: layout.screenshotOrigin

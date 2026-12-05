@@ -5,6 +5,7 @@ import SwiftUI
 enum EditorTool: String, CaseIterable, Identifiable {
     case arrow
     case rectangle
+    case highlighter
     case text
     case counter
     case pixelate
@@ -18,6 +19,7 @@ enum EditorTool: String, CaseIterable, Identifiable {
         switch self {
         case .arrow: "arrow.up.right"
         case .rectangle: "rectangle"
+        case .highlighter: "highlighter"
         case .text: "textformat"
         case .counter: "1.circle"
         case .pixelate: "checkerboard.rectangle"
@@ -30,6 +32,7 @@ enum EditorTool: String, CaseIterable, Identifiable {
         switch self {
         case .arrow: "a"
         case .rectangle: "r"
+        case .highlighter: "h"
         case .text: "t"
         case .counter: "n"
         case .pixelate: "p"
@@ -73,6 +76,7 @@ nonisolated enum AnnotationColor: String, CaseIterable, Identifiable, Sendable {
 nonisolated enum Annotation: Identifiable, Sendable {
     case arrow(ArrowAnnotation)
     case rectangle(RectangleAnnotation)
+    case highlight(HighlightAnnotation)
     case text(TextAnnotation)
     case counter(CounterAnnotation)
     case pixelate(PixelateAnnotation)
@@ -82,6 +86,7 @@ nonisolated enum Annotation: Identifiable, Sendable {
         switch self {
         case .arrow(let arrow): arrow.id
         case .rectangle(let rectangle): rectangle.id
+        case .highlight(let highlight): highlight.id
         case .text(let text): text.id
         case .counter(let counter): counter.id
         case .pixelate(let pixelate): pixelate.id
@@ -154,6 +159,36 @@ nonisolated struct RectangleAnnotation: Identifiable, Sendable {
     }
 }
 
+/// A semi-transparent marker over an area, like a highlighter pen on paper (see `HighlightLayer`).
+nonisolated struct HighlightAnnotation: Identifiable, Sendable {
+    /// Height of a highlight drawn with Shift held from the start: about one line of UI text.
+    static let lineHeight: CGFloat = 20
+
+    let id = UUID()
+    var rect: CGRect
+    var color: AnnotationColor
+
+    var path: Path {
+        Path(roundedRect: rect, cornerRadius: min(2, rect.width / 2, rect.height / 2))
+    }
+
+    /// Vertical extent a Shift-drag keeps while the pointer moves sideways.
+    ///
+    /// Pressing Shift mid-drag keeps the height drawn so far (`drawn`), so you can size the band
+    /// to the text first. Holding it from the start (nothing drawn yet) gives one line centered on
+    /// the press at `start`, since a drag along a line of text usually starts halfway up it.
+    static func band(drawn: CGRect?, start: CGPoint) -> ClosedRange<CGFloat> {
+        if let drawn, drawn.height >= 4 { return drawn.minY...drawn.maxY }
+        return (start.y - lineHeight / 2)...(start.y + lineHeight / 2)
+    }
+
+    /// The rectangle from `start` to `end`, or only its horizontal span within `band` if one is given.
+    static func rect(from start: CGPoint, to end: CGPoint, band: ClosedRange<CGFloat>?) -> CGRect {
+        guard let band else { return CGRect(corner: start, to: end) }
+        return CGRect(corner: CGPoint(x: start.x, y: band.lowerBound), to: CGPoint(x: end.x, y: band.upperBound))
+    }
+}
+
 /// A single line of text whose top-left corner is at `origin`.
 nonisolated struct TextAnnotation: Identifiable, Sendable {
     static let defaultFontSize: CGFloat = 24
@@ -215,6 +250,8 @@ nonisolated extension Annotation {
             arrow.path.boundingRect
         case .rectangle(let rectangle):
             rectangle.rect.insetBy(dx: -rectangle.lineWidth / 2, dy: -rectangle.lineWidth / 2)
+        case .highlight(let highlight):
+            highlight.rect
         case .text(let text):
             CGRect(origin: text.origin, size: text.size)
         case .counter(let counter):
@@ -230,7 +267,7 @@ nonisolated extension Annotation {
     ///
     /// - Parameters:
     ///   - tolerance: Extra slack around thin shapes, in points.
-    ///   - includeInterior: Whether the inside of outlined shapes (rectangle, pixelate, spotlight) counts.
+    ///   - includeInterior: Whether the inside of area shapes (rectangle, highlight, pixelate, spotlight) counts.
     ///     When `false` only their edges do, so new annotations can be drawn inside them.
     func contains(_ point: CGPoint, tolerance: CGFloat, includeInterior: Bool) -> Bool {
         switch self {
@@ -238,6 +275,10 @@ nonisolated extension Annotation {
             return point.distance(toSegmentFrom: arrow.start, to: arrow.end) <= arrow.lineWidth / 2 + tolerance
         case .rectangle(let rectangle):
             return Self.outline(rectangle.rect, contains: point, halfWidth: rectangle.lineWidth / 2 + tolerance, includeInterior: includeInterior)
+        case .highlight(let highlight):
+            // Filled, but treated like a rectangle: the text it marks is where arrows and
+            // labels go, so drawing on a highlight with a tool mustn't grab it instead.
+            return Self.outline(highlight.rect, contains: point, halfWidth: tolerance, includeInterior: includeInterior)
         case .pixelate(let pixelate):
             return Self.outline(pixelate.rect, contains: point, halfWidth: tolerance, includeInterior: includeInterior)
         case .spotlight(let spotlight):
@@ -263,6 +304,9 @@ nonisolated extension Annotation {
         case .rectangle(var rectangle):
             rectangle.rect = rectangle.rect.offsetBy(dx: offset.width, dy: offset.height)
             return .rectangle(rectangle)
+        case .highlight(var highlight):
+            highlight.rect = highlight.rect.offsetBy(dx: offset.width, dy: offset.height)
+            return .highlight(highlight)
         case .text(var text):
             text.origin = move(text.origin)
             return .text(text)
@@ -287,6 +331,9 @@ nonisolated extension Annotation {
         case .rectangle(var rectangle):
             rectangle.color = color
             return .rectangle(rectangle)
+        case .highlight(var highlight):
+            highlight.color = color
+            return .highlight(highlight)
         case .text(var text):
             text.color = color
             return .text(text)
@@ -302,7 +349,7 @@ nonisolated extension Annotation {
     var handles: [AnnotationHandle] {
         switch self {
         case .arrow: [.start, .end]
-        case .rectangle, .pixelate, .spotlight: [.topLeft, .top, .topRight, .right, .bottomRight, .bottom, .bottomLeft, .left]
+        case .rectangle, .highlight, .pixelate, .spotlight: [.topLeft, .top, .topRight, .right, .bottomRight, .bottom, .bottomLeft, .left]
         case .text, .counter: [.bottomRight]
         }
     }
@@ -312,7 +359,8 @@ nonisolated extension Annotation {
     /// Works from the drag offset rather than the pointer location, so grabbing a handle
     /// slightly off its center doesn't make the shape jump.
     ///
-    /// - Parameter constrained: Snaps arrows to 45° and keeps rectangles square (corner handles only).
+    /// - Parameter constrained: Snaps arrows to 45°, keeps rectangles square (corner handles only)
+    ///   and keeps a highlight's height, as when drawing it.
     func resized(_ handle: AnnotationHandle, by offset: CGSize, constrained: Bool) -> Annotation {
         switch self {
         case .arrow(var arrow):
@@ -330,6 +378,11 @@ nonisolated extension Annotation {
         case .rectangle(var rectangle):
             rectangle.rect = rectangle.rect.resized(handle, by: offset, square: constrained)
             return .rectangle(rectangle)
+
+        case .highlight(var highlight):
+            let offset = constrained ? CGSize(width: offset.width, height: 0) : offset
+            highlight.rect = highlight.rect.resized(handle, by: offset, square: false)
+            return .highlight(highlight)
 
         case .pixelate(var pixelate):
             pixelate.rect = pixelate.rect.resized(handle, by: offset, square: constrained)
@@ -351,6 +404,18 @@ nonisolated extension Annotation {
             // The badge grows around its center, so the corner moves by the change in radius.
             counter.diameter = (counter.diameter + 2 * max(offset.width, offset.height)).clamped(to: CounterAnnotation.diameterRange)
             return .counter(counter)
+        }
+    }
+
+    /// Which layer the annotation is drawn in, higher on top; clicks hit higher layers first.
+    ///
+    /// The order follows `CompositionView`: pixelation and spotlight dimming sit on the screenshot,
+    /// highlights above them, and `AnnotationLayer` above everything.
+    var drawingLayer: Int {
+        switch self {
+        case .pixelate, .spotlight: 0
+        case .highlight: 1
+        case .arrow, .rectangle, .text, .counter: 2
         }
     }
 
@@ -450,7 +515,7 @@ nonisolated extension CGRect {
 
 // MARK: - Rendering
 
-/// Draws vector annotations (everything except pixelation and spotlights) over the composition.
+/// Draws vector annotations (everything except highlights, pixelation and spotlights) over the composition.
 struct AnnotationLayer: View {
     let annotations: [Annotation]
     /// Position of the screenshot's top-left corner within the layer.
@@ -482,14 +547,47 @@ struct AnnotationLayer: View {
                         .foregroundStyle(counter.color.contrastingColor)
                     context.draw(label, at: counter.center, anchor: .center)
 
-                case .pixelate, .spotlight:
-                    // Drawn on the screenshot itself, underneath everything else:
+                case .highlight, .pixelate, .spotlight:
+                    // Drawn underneath, by `HighlightLayer` (it needs blending with the image,
+                    // which drawing inside this canvas can't do), and on the screenshot itself:
                     // pixelation by `PixelationLayer`, dimming by `SpotlightLayer`.
                     break
                 }
             }
         }
         .allowsHitTesting(false)
+    }
+}
+
+/// Draws highlights like a marker: tinted, with the content underneath still readable.
+/// Sized like the whole canvas, between the composition and `AnnotationLayer`.
+///
+/// Each highlight is its own view with a blend mode rather than a fill in a `Canvas`: blend modes
+/// inside a canvas only mix with what that canvas has drawn, while a view's blend mode mixes
+/// with the composition below it, in the editor and in `ImageRenderer` alike.
+struct HighlightLayer: View {
+    let highlights: [HighlightAnnotation]
+    /// Position of the screenshot's top-left corner within the layer.
+    let origin: CGPoint
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            ForEach(highlights) { highlight in
+                let style = Self.style(for: highlight.color)
+                highlight.path
+                    .offsetBy(dx: origin.x, dy: origin.y)
+                    .fill(highlight.color.color.opacity(style.opacity))
+                    .blendMode(style.blendMode)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .allowsHitTesting(false)
+    }
+
+    /// Multiply keeps dark text dark and tints light areas, like ink on paper. White multiplies
+    /// to nothing, so white highlights are drawn normally instead, as a light wash.
+    static func style(for color: AnnotationColor) -> (opacity: Double, blendMode: BlendMode) {
+        color == .white ? (0.35, .normal) : (0.45, .multiply)
     }
 }
 
