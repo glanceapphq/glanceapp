@@ -12,7 +12,7 @@ Have an idea or want to vote? 👍 an issue, or start a thread in [Discussions �
 
 ## Now
 
-- [ ] Ellipse and line tools — [#15](https://github.com/glanceapphq/glanceapp/issues/15)
+_Picking the next item from the list below._
 
 ## Next
 
@@ -44,6 +44,7 @@ Have an idea or want to vote? 👍 an issue, or start a thread in [Discussions �
 
 ## Shipped
 
+- **1.8** — Ellipse and line tools: circle what matters, underline or connect things without an arrowhead
 - **1.7** — Highlighter: mark text like a marker on paper, with the text underneath staying crisp
 - **1.6** — Spotlight: dim everything except the areas that matter, with annotations staying readable on top
 - **1.5** — Image backgrounds: your own wallpaper or photo behind the screenshot, cover-filled, with optional blur

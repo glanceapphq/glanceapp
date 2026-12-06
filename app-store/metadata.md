@@ -52,7 +52,7 @@ PRESENTATION-READY IN ONE STEP
 • Your style is remembered for the next screenshot
 
 MARK IT UP
-• Arrows, rectangles, text, numbered steps and pixelation
+• Arrows, lines, rectangles, circles, text, numbered steps and pixelation
 • Spotlight: dim everything except the areas that matter
 • Highlighter that marks text like a real marker, keeping it crisp
 • Six colours
@@ -76,9 +76,9 @@ Words already in the name and subtitle are indexed on their own, so they aren't 
 
 screen capture,markup,annotate,snip,snipping,screen grab,arrow,highlight,pixelate,blur,clipboard
 
-## What's New (1.7)
+## What's New (1.8)
 
-New Highlighter tool: drag over a line of text or a value (or press H) to mark it like a marker on paper. The colour tints the area while the text underneath stays crisp and readable, in any of the six colours, white included. Hold Shift to keep the height and sweep along a line. Highlights sit under arrows, boxes and labels, and can be moved, resized, recoloured and deleted like any other annotation. Also fixed: clicking an arrow or label drawn over a spotlight or pixelated area now selects it, whichever was added first.
+Two new markup tools. Ellipse (press O): drag to circle the thing that matters, hold Shift for a perfect circle. Line (press L): a plain line for underlining or connecting things without an arrowhead, hold Shift to snap to 45°. Both come in all six colours and can be moved, resized, recoloured and deleted like any other annotation. They're picked by their outline, so you can draw arrows and labels inside an ellipse without grabbing it.
 
 ## App Review Information
 
