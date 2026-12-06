@@ -4,7 +4,9 @@ import SwiftUI
 /// Annotation tools available in the editor.
 enum EditorTool: String, CaseIterable, Identifiable {
     case arrow
+    case line
     case rectangle
+    case ellipse
     case highlighter
     case text
     case counter
@@ -18,7 +20,9 @@ enum EditorTool: String, CaseIterable, Identifiable {
     var systemImage: String {
         switch self {
         case .arrow: "arrow.up.right"
+        case .line: "line.diagonal"
         case .rectangle: "rectangle"
+        case .ellipse: "circle"
         case .highlighter: "highlighter"
         case .text: "textformat"
         case .counter: "1.circle"
@@ -31,7 +35,9 @@ enum EditorTool: String, CaseIterable, Identifiable {
     var shortcutKey: Character {
         switch self {
         case .arrow: "a"
+        case .line: "l"
         case .rectangle: "r"
+        case .ellipse: "o"
         case .highlighter: "h"
         case .text: "t"
         case .counter: "n"
@@ -75,7 +81,9 @@ nonisolated enum AnnotationColor: String, CaseIterable, Identifiable, Sendable {
 /// top-left), so annotations stay attached to the same content when padding changes.
 nonisolated enum Annotation: Identifiable, Sendable {
     case arrow(ArrowAnnotation)
+    case line(LineAnnotation)
     case rectangle(RectangleAnnotation)
+    case ellipse(EllipseAnnotation)
     case highlight(HighlightAnnotation)
     case text(TextAnnotation)
     case counter(CounterAnnotation)
@@ -85,7 +93,9 @@ nonisolated enum Annotation: Identifiable, Sendable {
     var id: UUID {
         switch self {
         case .arrow(let arrow): arrow.id
+        case .line(let line): line.id
         case .rectangle(let rectangle): rectangle.id
+        case .ellipse(let ellipse): ellipse.id
         case .highlight(let highlight): highlight.id
         case .text(let text): text.id
         case .counter(let counter): counter.id
@@ -147,6 +157,31 @@ nonisolated struct ArrowAnnotation: Identifiable, Sendable {
     }
 }
 
+/// A plain straight line from `start` to `end`, for underlining or connecting things.
+nonisolated struct LineAnnotation: Identifiable, Sendable {
+    let id = UUID()
+    var start: CGPoint
+    var end: CGPoint
+    var color: AnnotationColor
+    var lineWidth: CGFloat = 4
+
+    var length: CGFloat {
+        hypot(end.x - start.x, end.y - start.y)
+    }
+
+    /// The centre line; stroke it with round caps (`strokeStyle`).
+    var path: Path {
+        var path = Path()
+        path.move(to: start)
+        path.addLine(to: end)
+        return path
+    }
+
+    var strokeStyle: StrokeStyle {
+        StrokeStyle(lineWidth: lineWidth, lineCap: .round)
+    }
+}
+
 /// An outlined rectangle.
 nonisolated struct RectangleAnnotation: Identifiable, Sendable {
     let id = UUID()
@@ -156,6 +191,68 @@ nonisolated struct RectangleAnnotation: Identifiable, Sendable {
 
     var path: Path {
         Path(roundedRect: rect, cornerRadius: 4)
+    }
+}
+
+/// An outlined ellipse filling `rect`, for circling things.
+nonisolated struct EllipseAnnotation: Identifiable, Sendable {
+    let id = UUID()
+    var rect: CGRect
+    var color: AnnotationColor
+    var lineWidth: CGFloat = 4
+
+    var path: Path {
+        Path(ellipseIn: rect)
+    }
+
+    /// Shortest distance from `point` to the outline (its centre line, ignoring `lineWidth`).
+    ///
+    /// Uses a few iterations of the trig-free nearest-point method (approximating the ellipse
+    /// locally by a circle at its centre of curvature), which converges in about three steps
+    /// even for very flat ellipses, where comparing radii in a unit circle overestimates the
+    /// distance near the ends and makes the outline hard to click.
+    func distance(toOutlineFrom point: CGPoint) -> CGFloat {
+        let a = rect.width / 2
+        let b = rect.height / 2
+        let px = abs(point.x - rect.midX)
+        let py = abs(point.y - rect.midY)
+
+        // A flat ellipse is drawn as a line along its long axis (one of a, b is about zero).
+        guard a > 0.001, b > 0.001 else {
+            return CGPoint(x: px, y: py).distance(toSegmentFrom: .zero, to: CGPoint(x: a, y: b))
+        }
+
+        // Work in the first quadrant: (tx, ty) is the nearest point's direction on the unit circle.
+        var tx: CGFloat = 0.70710678
+        var ty: CGFloat = 0.70710678
+        for _ in 0..<4 {
+            let x = a * tx
+            let y = b * ty
+            // Centre of curvature at (x, y).
+            let ex = (a * a - b * b) * tx * tx * tx / a
+            let ey = (b * b - a * a) * ty * ty * ty / b
+            let r = hypot(x - ex, y - ey)
+            let q = hypot(px - ex, py - ey)
+            guard q > 0 else { break }
+            tx = ((px - ex) * r / q + ex) / a
+            ty = ((py - ey) * r / q + ey) / b
+            tx = tx.clamped(to: 0...1)
+            ty = ty.clamped(to: 0...1)
+            let t = hypot(tx, ty)
+            tx /= t
+            ty /= t
+        }
+        return hypot(px - a * tx, py - b * ty)
+    }
+
+    /// Whether `point` is inside the ellipse (not merely inside its bounding rectangle).
+    func interiorContains(_ point: CGPoint) -> Bool {
+        let a = rect.width / 2
+        let b = rect.height / 2
+        guard a > 0, b > 0 else { return false }
+        let dx = (point.x - rect.midX) / a
+        let dy = (point.y - rect.midY) / b
+        return dx * dx + dy * dy <= 1
     }
 }
 
@@ -248,8 +345,12 @@ nonisolated extension Annotation {
         switch self {
         case .arrow(let arrow):
             arrow.path.boundingRect
+        case .line(let line):
+            CGRect(corner: line.start, to: line.end).insetBy(dx: -line.lineWidth / 2, dy: -line.lineWidth / 2)
         case .rectangle(let rectangle):
             rectangle.rect.insetBy(dx: -rectangle.lineWidth / 2, dy: -rectangle.lineWidth / 2)
+        case .ellipse(let ellipse):
+            ellipse.rect.insetBy(dx: -ellipse.lineWidth / 2, dy: -ellipse.lineWidth / 2)
         case .highlight(let highlight):
             highlight.rect
         case .text(let text):
@@ -267,14 +368,20 @@ nonisolated extension Annotation {
     ///
     /// - Parameters:
     ///   - tolerance: Extra slack around thin shapes, in points.
-    ///   - includeInterior: Whether the inside of area shapes (rectangle, highlight, pixelate, spotlight) counts.
-    ///     When `false` only their edges do, so new annotations can be drawn inside them.
+    ///   - includeInterior: Whether the inside of area shapes (rectangle, ellipse, highlight, pixelate,
+    ///     spotlight) counts. When `false` only their edges do, so new annotations can be drawn inside them.
+    ///     An ellipse's inside is the ellipse itself, never the corners of its bounding rectangle.
     func contains(_ point: CGPoint, tolerance: CGFloat, includeInterior: Bool) -> Bool {
         switch self {
         case .arrow(let arrow):
             return point.distance(toSegmentFrom: arrow.start, to: arrow.end) <= arrow.lineWidth / 2 + tolerance
+        case .line(let line):
+            return point.distance(toSegmentFrom: line.start, to: line.end) <= line.lineWidth / 2 + tolerance
         case .rectangle(let rectangle):
             return Self.outline(rectangle.rect, contains: point, halfWidth: rectangle.lineWidth / 2 + tolerance, includeInterior: includeInterior)
+        case .ellipse(let ellipse):
+            if includeInterior && ellipse.interiorContains(point) { return true }
+            return ellipse.distance(toOutlineFrom: point) <= ellipse.lineWidth / 2 + tolerance
         case .highlight(let highlight):
             // Filled, but treated like a rectangle: the text it marks is where arrows and
             // labels go, so drawing on a highlight with a tool mustn't grab it instead.
@@ -301,9 +408,16 @@ nonisolated extension Annotation {
             arrow.start = move(arrow.start)
             arrow.end = move(arrow.end)
             return .arrow(arrow)
+        case .line(var line):
+            line.start = move(line.start)
+            line.end = move(line.end)
+            return .line(line)
         case .rectangle(var rectangle):
             rectangle.rect = rectangle.rect.offsetBy(dx: offset.width, dy: offset.height)
             return .rectangle(rectangle)
+        case .ellipse(var ellipse):
+            ellipse.rect = ellipse.rect.offsetBy(dx: offset.width, dy: offset.height)
+            return .ellipse(ellipse)
         case .highlight(var highlight):
             highlight.rect = highlight.rect.offsetBy(dx: offset.width, dy: offset.height)
             return .highlight(highlight)
@@ -328,9 +442,15 @@ nonisolated extension Annotation {
         case .arrow(var arrow):
             arrow.color = color
             return .arrow(arrow)
+        case .line(var line):
+            line.color = color
+            return .line(line)
         case .rectangle(var rectangle):
             rectangle.color = color
             return .rectangle(rectangle)
+        case .ellipse(var ellipse):
+            ellipse.color = color
+            return .ellipse(ellipse)
         case .highlight(var highlight):
             highlight.color = color
             return .highlight(highlight)
@@ -348,9 +468,19 @@ nonisolated extension Annotation {
     /// Handles offered for resizing the annotation.
     var handles: [AnnotationHandle] {
         switch self {
-        case .arrow: [.start, .end]
-        case .rectangle, .highlight, .pixelate, .spotlight: [.topLeft, .top, .topRight, .right, .bottomRight, .bottom, .bottomLeft, .left]
+        case .arrow, .line: [.start, .end]
+        case .rectangle, .ellipse, .highlight, .pixelate, .spotlight: [.topLeft, .top, .topRight, .right, .bottomRight, .bottom, .bottomLeft, .left]
         case .text, .counter: [.bottomRight]
+        }
+    }
+
+    /// The two ends of a line-like annotation (arrow, line), which is selected and resized by its
+    /// end handles instead of a frame; `nil` for everything else.
+    var endpoints: (start: CGPoint, end: CGPoint)? {
+        switch self {
+        case .arrow(let arrow): (arrow.start, arrow.end)
+        case .line(let line): (line.start, line.end)
+        default: nil
         }
     }
 
@@ -359,25 +489,38 @@ nonisolated extension Annotation {
     /// Works from the drag offset rather than the pointer location, so grabbing a handle
     /// slightly off its center doesn't make the shape jump.
     ///
-    /// - Parameter constrained: Snaps arrows to 45°, keeps rectangles square (corner handles only)
-    ///   and keeps a highlight's height, as when drawing it.
+    /// - Parameter constrained: Snaps arrows and lines to 45°, keeps rectangles square and ellipses
+    ///   circular (corner handles only) and keeps a highlight's height, as when drawing them.
     func resized(_ handle: AnnotationHandle, by offset: CGSize, constrained: Bool) -> Annotation {
-        switch self {
-        case .arrow(var arrow):
+        /// Moves the endpoint under `handle` by `offset`, snapped to 45° around the other end.
+        func moveEndpoint(_ start: inout CGPoint, _ end: inout CGPoint) {
             func moved(_ point: CGPoint, around anchor: CGPoint) -> CGPoint {
                 let point = CGPoint(x: point.x + offset.width, y: point.y + offset.height)
                 return constrained ? ArrowAnnotation.snappedEnd(from: anchor, to: point) : point
             }
             switch handle {
-            case .start: arrow.start = moved(arrow.start, around: arrow.end)
-            case .end: arrow.end = moved(arrow.end, around: arrow.start)
+            case .start: start = moved(start, around: end)
+            case .end: end = moved(end, around: start)
             default: break
             }
+        }
+
+        switch self {
+        case .arrow(var arrow):
+            moveEndpoint(&arrow.start, &arrow.end)
             return .arrow(arrow)
+
+        case .line(var line):
+            moveEndpoint(&line.start, &line.end)
+            return .line(line)
 
         case .rectangle(var rectangle):
             rectangle.rect = rectangle.rect.resized(handle, by: offset, square: constrained)
             return .rectangle(rectangle)
+
+        case .ellipse(var ellipse):
+            ellipse.rect = ellipse.rect.resized(handle, by: offset, square: constrained)
+            return .ellipse(ellipse)
 
         case .highlight(var highlight):
             let offset = constrained ? CGSize(width: offset.width, height: 0) : offset
@@ -415,7 +558,7 @@ nonisolated extension Annotation {
         switch self {
         case .pixelate, .spotlight: 0
         case .highlight: 1
-        case .arrow, .rectangle, .text, .counter: 2
+        case .arrow, .line, .rectangle, .ellipse, .text, .counter: 2
         }
     }
 
@@ -430,7 +573,7 @@ nonisolated extension Annotation {
 
 /// A point on an annotation that can be dragged to resize it.
 nonisolated enum AnnotationHandle: Sendable {
-    /// Arrow endpoints.
+    /// Arrow and line endpoints.
     case start, end
     /// Points on the selection frame.
     case topLeft, top, topRight, right, bottomRight, bottom, bottomLeft, left
@@ -531,8 +674,14 @@ struct AnnotationLayer: View {
                 case .arrow(let arrow):
                     context.fill(arrow.path, with: .color(arrow.color.color))
 
+                case .line(let line):
+                    context.stroke(line.path, with: .color(line.color.color), style: line.strokeStyle)
+
                 case .rectangle(let rectangle):
                     context.stroke(rectangle.path, with: .color(rectangle.color.color), lineWidth: rectangle.lineWidth)
+
+                case .ellipse(let ellipse):
+                    context.stroke(ellipse.path, with: .color(ellipse.color.color), lineWidth: ellipse.lineWidth)
 
                 case .text(let text):
                     let label = Text(text.text)

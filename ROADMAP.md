@@ -12,7 +12,7 @@ Have an idea or want to vote? 👍 an issue, or start a thread in [Discussions �
 
 ## Now
 
-_Picking the next item from the list below._
+- [ ] Ellipse and line tools — [#15](https://github.com/glanceapphq/glanceapp/issues/15)
 
 ## Next
 
@@ -20,7 +20,6 @@ _Picking the next item from the list below._
 - [ ] Drag the finished image out of the editor into any app — [#3](https://github.com/glanceapphq/glanceapp/issues/3)
 
 **More ways to mark up**
-- [ ] Ellipse and line tools — [#15](https://github.com/glanceapphq/glanceapp/issues/15)
 - [ ] Blur as an alternative to pixelation — [#16](https://github.com/glanceapphq/glanceapp/issues/16)
 - [ ] Freehand pen tool — [#17](https://github.com/glanceapphq/glanceapp/issues/17)
 
