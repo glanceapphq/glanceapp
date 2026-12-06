@@ -6,6 +6,9 @@ import SwiftUI
 /// The controller owns the window; when it closes, the window, hosting view and
 /// model are released and `onClose` lets the owner drop its reference.
 final class EditorWindowController: NSObject, NSWindowDelegate {
+    /// Smallest window size; the toolbar must fit in this width (see `EditorToolbarTests`).
+    static let minimumSize = CGSize(width: 860, height: 400)
+
     /// Called when the window closes, with the final edits, or `nil` if the user discarded them.
     var onClose: ((EditorDocument?) -> Void)?
 
@@ -110,7 +113,7 @@ final class EditorWindowController: NSObject, NSWindowDelegate {
         window.backgroundColor = .clear
         window.isOpaque = false
         window.hasShadow = true
-        window.minSize = CGSize(width: 860, height: 400)
+        window.minSize = Self.minimumSize
         window.collectionBehavior = [.fullScreenAuxiliary]
         window.delegate = self
         window.contentView = makeContentView()

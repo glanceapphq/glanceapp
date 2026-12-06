@@ -65,7 +65,7 @@ struct EditorView: View {
     }
 }
 
-private struct EditorToolbar: View {
+struct EditorToolbar: View {
     let model: EditorModel
     let actions: EditorActions
 
@@ -197,7 +197,7 @@ private extension EditorTool {
     var cursor: NSCursor {
         switch self {
         case .text: .iBeam
-        case .arrow, .rectangle, .highlighter, .counter, .pixelate, .spotlight: .crosshair
+        case .arrow, .line, .rectangle, .ellipse, .highlighter, .counter, .pixelate, .spotlight: .crosshair
         }
     }
 }

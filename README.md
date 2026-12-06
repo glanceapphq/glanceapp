@@ -17,7 +17,7 @@
 - 🧊 **Frozen screen** — menus, tooltips and hover states stay put while you select
 - 🔍 **Pixel-perfect selection** — magnifier loupe, crosshair and snapping to window edges
 - 🎨 **Presentation-ready in one step** — gradient, custom-colour or image backgrounds, aspect ratio presets for social posts, macOS window frames, padding, rounded corners and a soft shadow
-- ✏️ **Markup tools** — arrows, boxes, a highlighter, text, numbered steps and pixelation for sensitive data, and a spotlight to dim everything else
+- ✏️ **Markup tools** — arrows, lines, boxes, circles, a highlighter, text, numbered steps and pixelation for sensitive data, and a spotlight to dim everything else
 - 📋 **Copy or save** — Retina-resolution PNG to the clipboard, Downloads or any folder you choose
 - 🕘 **Recent captures** — reopen any of your last 10 screenshots, annotations included
 - 🔒 **Private by design** — no accounts, no cloud, no network access
@@ -77,7 +77,9 @@
 | Tool | Key | What it's for |
 |---|---|---|
 | ↗ Arrow | **A** | Point at things. Smooth, tapered arrows; hold **Shift** to snap to 45°. |
+| ／ Line | **L** | Underline or connect things without an arrowhead. Hold **Shift** to snap to 45°. |
 | ▭ Rectangle | **R** | Box an area. Hold **Shift** for a square. |
+| ◯ Ellipse | **O** | Circle the thing that matters. Hold **Shift** for a circle. |
 | 🖍 Highlighter | **H** | Mark a line of text or a value like a marker on paper: the text stays crisp. Hold **Shift** to keep the height and sweep along a line. |
 | **T** Text | **T** | Add a label. Click, type, press Enter. Double-click a label to edit it. |
 | ① Counter | **N** | Number the steps in a flow — each click adds the next number. |
@@ -86,7 +88,8 @@
 
 - **6 colours** — red, orange, yellow, green, blue, white.
 - **Edit after drawing** — click any annotation to select it, drag to move (**Shift** locks the axis), **⌫** to delete, or pick a colour to recolour it.
-- **Resize handles** — drag an arrow's ends, a box's corners and edges, or the corner of a label or number badge to scale it. **Shift** keeps 45° angles, squares and a highlight's height.
+- **Resize handles** — drag the ends of an arrow or line, the corners and edges of a box or ellipse, or the corner of a label or number badge to scale it. **Shift** keeps 45° angles, squares, circles and a highlight's height.
+- **Click the stroke** — lines and ellipses are picked by what's drawn, not the box around them, so with a tool you can draw inside an ellipse without grabbing it.
 - **Double-click to edit text** — fix a typo in place; clear the text to remove the label.
 - **Full undo/redo** (⌘Z / ⇧⌘Z) for every change: adding, moving, resizing, editing, recolouring, deleting.
 - **Real pixelation** — each block is the *average* of the pixels beneath it, so text becomes genuinely unreadable instead of flickering through.
@@ -160,8 +163,8 @@ Both can be changed in **Settings → Shortcuts**.
 
 | Shortcut | Action |
 |---|---|
-| A · R · H · T · N · P · S | Arrow · Rectangle · Highlighter · Text · Counter · Pixelate · Spotlight |
-| Shift (while drawing or resizing) | 45° arrows · square rectangles · fixed-height highlights · axis-locked moves |
+| A · L · R · O · H · T · N · P · S | Arrow · Line · Rectangle · Ellipse · Highlighter · Text · Counter · Pixelate · Spotlight |
+| Shift (while drawing or resizing) | 45° arrows and lines · squares · circles · fixed-height highlights · axis-locked moves |
 | Double-click text | Edit the label |
 | ⌫ | Delete selected annotation |
 | ⌘Z / ⇧⌘Z | Undo / Redo |
@@ -219,7 +222,7 @@ screenshot-app/
 GlanceTests/     XCTest unit tests (⌘U)
 ```
 
-**Tests:** press **⌘U** in Xcode or run `xcodebuild test -scheme screenshot-app -destination 'platform=macOS'`. They cover annotation editing and resizing, undo, text editing, selection snapping and cropping, canvas layout per aspect ratio, rendering, highlights, pixelation and spotlights, opening images (DPI, orientation, clipboard), hot keys, preferences and capture history. Tests run inside the app as their host, which skips the menu bar item and global hot keys, and use throwaway defaults suites, so they never touch your settings.
+**Tests:** press **⌘U** in Xcode or run `xcodebuild test -scheme screenshot-app -destination 'platform=macOS'`. They cover annotation editing and resizing, undo, text editing, selection snapping and cropping, canvas layout per aspect ratio, rendering, ellipses and lines, highlights, pixelation and spotlights, the toolbar fitting the smallest window, opening images (DPI, orientation, clipboard), hot keys, preferences and capture history. Tests run inside the app as their host, which skips the menu bar item and global hot keys, and use throwaway defaults suites, so they never touch your settings.
 
 Design notes:
 

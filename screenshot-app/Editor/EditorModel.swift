@@ -320,18 +320,18 @@ final class EditorModel {
     var selectionOutset: CGFloat { 4 / max(zoom, 0.01) }
 
     /// Selection frame around the selected annotation in screenshot space, or `nil`
-    /// for arrows, which show only their endpoint handles.
+    /// for arrows and lines, which show only their endpoint handles.
     var selectionFrame: CGRect? {
         guard let annotation = selectedAnnotation else { return nil }
-        if case .arrow = annotation { return nil }
+        if annotation.endpoints != nil { return nil }
         return annotation.bounds.insetBy(dx: -selectionOutset, dy: -selectionOutset)
     }
 
     /// Resize handles of the selected annotation and where they are, in screenshot space.
     var selectionHandles: [(handle: AnnotationHandle, point: CGPoint)] {
         guard let annotation = selectedAnnotation else { return [] }
-        if case .arrow(let arrow) = annotation {
-            return [(.start, arrow.start), (.end, arrow.end)]
+        if let endpoints = annotation.endpoints {
+            return [(.start, endpoints.start), (.end, endpoints.end)]
         }
         guard let frame = selectionFrame else { return [] }
         return annotation.handles.map { ($0, frame.point(for: $0)) }
@@ -368,7 +368,7 @@ final class EditorModel {
                 addAnnotation(.counter(CounterAnnotation(center: point, number: nextCounterNumber, color: annotationColor)))
             case .text:
                 textEditing = TextEditingSession(origin: point, color: annotationColor)
-            case .arrow, .rectangle, .highlighter, .pixelate, .spotlight, nil:
+            case .arrow, .line, .rectangle, .ellipse, .highlighter, .pixelate, .spotlight, nil:
                 break
             }
 
@@ -384,8 +384,13 @@ final class EditorModel {
             case .arrow:
                 let end = isConstrained ? ArrowAnnotation.snappedEnd(from: start, to: end) : end
                 draft = .arrow(ArrowAnnotation(start: start, end: end, color: annotationColor))
+            case .line:
+                let end = isConstrained ? ArrowAnnotation.snappedEnd(from: start, to: end) : end
+                draft = .line(LineAnnotation(start: start, end: end, color: annotationColor))
             case .rectangle:
                 draft = .rectangle(RectangleAnnotation(rect: CGRect(corner: start, to: end, square: isConstrained), color: annotationColor))
+            case .ellipse:
+                draft = .ellipse(EllipseAnnotation(rect: CGRect(corner: start, to: end, square: isConstrained), color: annotationColor))
             case .highlighter:
                 // Shift locks the band where it is when pressed; releasing it frees the height again.
                 if isConstrained {
@@ -561,7 +566,9 @@ final class EditorModel {
     private static func isLargeEnough(_ annotation: Annotation) -> Bool {
         switch annotation {
         case .arrow(let arrow): arrow.length >= 4
+        case .line(let line): line.length >= 4
         case .rectangle(let rectangle): rectangle.rect.width >= 4 && rectangle.rect.height >= 4
+        case .ellipse(let ellipse): ellipse.rect.width >= 4 && ellipse.rect.height >= 4
         case .highlight(let highlight): highlight.rect.width >= 4 && highlight.rect.height >= 4
         case .pixelate(let pixelate): pixelate.rect.width >= 4 && pixelate.rect.height >= 4
         case .spotlight(let spotlight): spotlight.rect.width >= 4 && spotlight.rect.height >= 4
