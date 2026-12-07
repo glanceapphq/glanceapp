@@ -1,0 +1,15 @@
+// Build settings for the Debug configuration only.
+//
+// Debug builds are a separate app, "Glance Dev" (com.eugenekwasny.glance.debug).
+// macOS keys the Screen Recording permission by bundle ID plus the signature of
+// the copy that was allowed, so a debug build sharing the installed Glance's ID
+// could never be allowed without breaking the installed copy's permission.
+// The target appends these suffixes to its bundle ID and display name; Release
+// leaves them empty.
+
+GLANCE_BUNDLE_ID_SUFFIX = .debug
+// xcconfig trims leading spaces and keeps quotes literally, so the space
+// before "Dev" comes from $(SPACE).
+EMPTY =
+SPACE = $(EMPTY) $(EMPTY)
+GLANCE_DISPLAY_NAME_SUFFIX = $(SPACE)Dev
