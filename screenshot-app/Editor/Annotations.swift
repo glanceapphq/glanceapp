@@ -8,6 +8,7 @@ enum EditorTool: String, CaseIterable, Identifiable {
     case line
     case rectangle
     case ellipse
+    case pen
     case highlighter
     case text
     case counter
@@ -24,6 +25,7 @@ enum EditorTool: String, CaseIterable, Identifiable {
         case .line: "line.diagonal"
         case .rectangle: "rectangle"
         case .ellipse: "circle"
+        case .pen: "scribble"
         case .highlighter: "highlighter"
         case .text: "textformat"
         case .counter: "1.circle"
@@ -39,6 +41,7 @@ enum EditorTool: String, CaseIterable, Identifiable {
         case .line: "l"
         case .rectangle: "r"
         case .ellipse: "o"
+        case .pen: "d"
         case .highlighter: "h"
         case .text: "t"
         case .counter: "n"
@@ -85,6 +88,7 @@ nonisolated enum Annotation: Identifiable, Sendable {
     case line(LineAnnotation)
     case rectangle(RectangleAnnotation)
     case ellipse(EllipseAnnotation)
+    case pen(PenAnnotation)
     case highlight(HighlightAnnotation)
     case text(TextAnnotation)
     case counter(CounterAnnotation)
@@ -97,6 +101,7 @@ nonisolated enum Annotation: Identifiable, Sendable {
         case .line(let line): line.id
         case .rectangle(let rectangle): rectangle.id
         case .ellipse(let ellipse): ellipse.id
+        case .pen(let pen): pen.id
         case .highlight(let highlight): highlight.id
         case .text(let text): text.id
         case .counter(let counter): counter.id
@@ -257,6 +262,182 @@ nonisolated struct EllipseAnnotation: Identifiable, Sendable {
     }
 }
 
+/// A freehand stroke through `points`, drawn as a smooth curve.
+///
+/// A single point (a click without a drag) is drawn as a dot.
+nonisolated struct PenAnnotation: Identifiable, Sendable {
+    /// How far, in points on screen, a simplified stroke may stray from the pointer's path.
+    /// Enough to iron out the steps of mouse and trackpad input, too little to see.
+    static let simplificationTolerance: CGFloat = 0.75
+
+    let id = UUID()
+    var points: [CGPoint]
+    var color: AnnotationColor
+    var lineWidth: CGFloat = 4
+
+    /// Whether the stroke is a single dot: one point, or several in the same place.
+    var isDot: Bool {
+        guard let first = points.first else { return true }
+        return points.allSatisfy { $0 == first }
+    }
+
+    /// Turns sharper than this (between the directions into and out of a point) stay corners
+    /// instead of being rounded, so a check mark or a zigzag keeps its points.
+    static let cornerAngle: CGFloat = .pi * 7 / 18 // 70°
+
+    /// The curve through the points (a Catmull-Rom spline as cubic Béziers); stroke it with
+    /// `strokeStyle`. For a dot it's the filled circle instead (see `dotPath`).
+    ///
+    /// Plain Catmull-Rom would round every corner, and after simplification the points around a
+    /// corner are far apart, so a check mark would bulge by several points. Sharp turns
+    /// (`cornerAngle`) therefore get no tangent, and each control arm is at most a third of its
+    /// segment, so unevenly spaced points can't overshoot into loops.
+    var path: Path {
+        var path = Path()
+        guard let first = points.first else { return path }
+        path.move(to: first)
+        guard points.count > 2 else {
+            if points.count == 2 { path.addLine(to: points[1]) }
+            return path
+        }
+
+        let last = points.count - 1
+        let tangents = points.indices.map { index -> CGPoint in
+            let previous = points[max(index - 1, 0)]
+            let point = points[index]
+            let next = points[min(index + 1, last)]
+            if index > 0 && index < last {
+                let incoming = CGPoint(x: point.x - previous.x, y: point.y - previous.y)
+                let outgoing = CGPoint(x: next.x - point.x, y: next.y - point.y)
+                let lengths = hypot(incoming.x, incoming.y) * hypot(outgoing.x, outgoing.y)
+                guard lengths > 0, (incoming.x * outgoing.x + incoming.y * outgoing.y) / lengths > cos(Self.cornerAngle) else { return .zero }
+            }
+            return CGPoint(x: (next.x - previous.x) / 6, y: (next.y - previous.y) / 6)
+        }
+
+        /// `tangent` shortened to at most a third of a segment `length` long.
+        func arm(_ tangent: CGPoint, length: CGFloat) -> CGPoint {
+            let size = hypot(tangent.x, tangent.y)
+            guard size > length / 3 else { return tangent }
+            let factor = length / 3 / size
+            return CGPoint(x: tangent.x * factor, y: tangent.y * factor)
+        }
+
+        for index in 0..<last {
+            let start = points[index]
+            let end = points[index + 1]
+            let length = hypot(end.x - start.x, end.y - start.y)
+            let arm1 = arm(tangents[index], length: length)
+            let arm2 = arm(tangents[index + 1], length: length)
+            path.addCurve(
+                to: end,
+                control1: CGPoint(x: start.x + arm1.x, y: start.y + arm1.y),
+                control2: CGPoint(x: end.x - arm2.x, y: end.y - arm2.y)
+            )
+        }
+        return path
+    }
+
+    /// The dot drawn for a click, as wide as the stroke.
+    var dotPath: Path {
+        let center = points.first ?? .zero
+        return Path(ellipseIn: CGRect(x: center.x - lineWidth / 2, y: center.y - lineWidth / 2, width: lineWidth, height: lineWidth))
+    }
+
+    var strokeStyle: StrokeStyle {
+        StrokeStyle(lineWidth: lineWidth, lineCap: .round, lineJoin: .round)
+    }
+
+    /// Shortest distance from `point` to the stroke's polyline (its centre line, ignoring `lineWidth`).
+    ///
+    /// The drawn curve stays close to the polyline (corners stay sharp, control arms are short),
+    /// well within the hit tolerance.
+    func distance(to point: CGPoint) -> CGFloat {
+        guard let first = points.first else { return .infinity }
+        guard points.count > 1 else { return hypot(point.x - first.x, point.y - first.y) }
+        return zip(points, points.dropFirst())
+            .map { point.distance(toSegmentFrom: $0, to: $1) }
+            .min() ?? .infinity
+    }
+
+    /// The same stroke after dragging a bounding-box `handle` by `offset`: every point keeps its
+    /// relative position in the box, so the drawing stretches (or mirrors, past the opposite edge).
+    ///
+    /// The box is the curve's own bounds, which scale with the points, so the handle stays under the pointer.
+    /// - Parameter keepingAspectRatio: For corner handles, scales both axes by the same amount:
+    ///   whichever of the two changes more.
+    func resized(_ handle: AnnotationHandle, by offset: CGSize, keepingAspectRatio: Bool) -> PenAnnotation {
+        let box = path.boundingRect
+        guard !isDot, !box.isNull else { return self }
+
+        // Which edge follows the pointer on each axis; the opposite one is the anchor.
+        let horizontal: (anchor: CGFloat, moving: CGFloat)?
+        switch handle {
+        case .topLeft, .left, .bottomLeft: horizontal = (box.maxX, box.minX)
+        case .topRight, .right, .bottomRight: horizontal = (box.minX, box.maxX)
+        default: horizontal = nil
+        }
+        let vertical: (anchor: CGFloat, moving: CGFloat)?
+        switch handle {
+        case .topLeft, .top, .topRight: vertical = (box.maxY, box.minY)
+        case .bottomLeft, .bottom, .bottomRight: vertical = (box.minY, box.maxY)
+        default: vertical = nil
+        }
+
+        /// Scale along one axis, or `nil` if it doesn't change (or can't: a straight stroke has no width to stretch).
+        func scale(_ edges: (anchor: CGFloat, moving: CGFloat)?, by delta: CGFloat) -> CGFloat? {
+            guard let edges, abs(edges.moving - edges.anchor) > 0.001 else { return nil }
+            return (edges.moving + delta - edges.anchor) / (edges.moving - edges.anchor)
+        }
+        var scaleX = scale(horizontal, by: offset.width)
+        var scaleY = scale(vertical, by: offset.height)
+
+        if keepingAspectRatio, let x = scaleX, let y = scaleY {
+            // Each axis keeps its own direction, so dragging past the opposite edge still mirrors.
+            let magnitude = abs(x - 1) >= abs(y - 1) ? abs(x) : abs(y)
+            scaleX = x < 0 ? -magnitude : magnitude
+            scaleY = y < 0 ? -magnitude : magnitude
+        }
+
+        func map(_ value: CGFloat, _ edges: (anchor: CGFloat, moving: CGFloat)?, _ scale: CGFloat?) -> CGFloat {
+            guard let edges, let scale else { return value }
+            return edges.anchor + (value - edges.anchor) * scale
+        }
+        var resized = self
+        resized.points = points.map { CGPoint(x: map($0.x, horizontal, scaleX), y: map($0.y, vertical, scaleY)) }
+        return resized
+    }
+
+    /// `points` with the ones that barely change the shape removed (Ramer–Douglas–Peucker):
+    /// every removed point is within `tolerance` of the simplified polyline. The ends always stay.
+    static func simplified(_ points: [CGPoint], tolerance: CGFloat) -> [CGPoint] {
+        guard points.count > 2 else { return points }
+        var keep = [Bool](repeating: false, count: points.count)
+        keep[0] = true
+        keep[points.count - 1] = true
+
+        // Iterative, so a very long stroke can't overflow the stack.
+        var ranges = [(0, points.count - 1)]
+        while let (first, last) = ranges.popLast() {
+            guard last - first > 1 else { continue }
+            var farthest = first
+            var farthestDistance: CGFloat = 0
+            for index in (first + 1)..<last {
+                let distance = points[index].distance(toSegmentFrom: points[first], to: points[last])
+                if distance > farthestDistance {
+                    farthest = index
+                    farthestDistance = distance
+                }
+            }
+            guard farthestDistance > tolerance else { continue }
+            keep[farthest] = true
+            ranges.append((first, farthest))
+            ranges.append((farthest, last))
+        }
+        return zip(points, keep).compactMap { $1 ? $0 : nil }
+    }
+}
+
 /// A semi-transparent marker over an area, like a highlighter pen on paper (see `HighlightLayer`).
 nonisolated struct HighlightAnnotation: Identifiable, Sendable {
     /// Height of a highlight drawn with Shift held from the start: about one line of UI text.
@@ -372,6 +553,8 @@ nonisolated extension Annotation {
             rectangle.rect.insetBy(dx: -rectangle.lineWidth / 2, dy: -rectangle.lineWidth / 2)
         case .ellipse(let ellipse):
             ellipse.rect.insetBy(dx: -ellipse.lineWidth / 2, dy: -ellipse.lineWidth / 2)
+        case .pen(let pen):
+            pen.isDot ? pen.dotPath.boundingRect : pen.path.boundingRect.insetBy(dx: -pen.lineWidth / 2, dy: -pen.lineWidth / 2)
         case .highlight(let highlight):
             highlight.rect
         case .text(let text):
@@ -403,6 +586,11 @@ nonisolated extension Annotation {
         case .ellipse(let ellipse):
             if includeInterior && ellipse.interiorContains(point) { return true }
             return ellipse.distance(toOutlineFrom: point) <= ellipse.lineWidth / 2 + tolerance
+        case .pen(let pen):
+            // Only the stroke itself, never the empty space inside a loop. The bounds check
+            // skips measuring every segment of a long stroke for clicks nowhere near it.
+            guard bounds.insetBy(dx: -tolerance, dy: -tolerance).contains(point) else { return false }
+            return pen.distance(to: point) <= pen.lineWidth / 2 + tolerance
         case .highlight(let highlight):
             // Filled, but treated like a rectangle: the text it marks is where arrows and
             // labels go, so drawing on a highlight with a tool mustn't grab it instead.
@@ -439,6 +627,9 @@ nonisolated extension Annotation {
         case .ellipse(var ellipse):
             ellipse.rect = ellipse.rect.offsetBy(dx: offset.width, dy: offset.height)
             return .ellipse(ellipse)
+        case .pen(var pen):
+            pen.points = pen.points.map(move)
+            return .pen(pen)
         case .highlight(var highlight):
             highlight.rect = highlight.rect.offsetBy(dx: offset.width, dy: offset.height)
             return .highlight(highlight)
@@ -472,6 +663,9 @@ nonisolated extension Annotation {
         case .ellipse(var ellipse):
             ellipse.color = color
             return .ellipse(ellipse)
+        case .pen(var pen):
+            pen.color = color
+            return .pen(pen)
         case .highlight(var highlight):
             highlight.color = color
             return .highlight(highlight)
@@ -497,10 +691,14 @@ nonisolated extension Annotation {
     var handles: [AnnotationHandle] {
         switch self {
         case .arrow, .line: [.start, .end]
-        case .rectangle, .ellipse, .highlight, .pixelate, .spotlight: [.topLeft, .top, .topRight, .right, .bottomRight, .bottom, .bottomLeft, .left]
+        case .rectangle, .ellipse, .highlight, .pixelate, .spotlight: Self.frameHandles
+        // A dot has nothing to stretch.
+        case .pen(let pen): pen.isDot ? [] : Self.frameHandles
         case .text, .counter: [.bottomRight]
         }
     }
+
+    private static let frameHandles: [AnnotationHandle] = [.topLeft, .top, .topRight, .right, .bottomRight, .bottom, .bottomLeft, .left]
 
     /// The two ends of a line-like annotation (arrow, line), which is selected and resized by its
     /// end handles instead of a frame; `nil` for everything else.
@@ -519,6 +717,7 @@ nonisolated extension Annotation {
     ///
     /// - Parameter constrained: Snaps arrows and lines to 45°, keeps rectangles square and ellipses
     ///   circular (corner handles only) and keeps a highlight's height, as when drawing them.
+    ///   Pen strokes keep their proportions (corner handles only).
     func resized(_ handle: AnnotationHandle, by offset: CGSize, constrained: Bool) -> Annotation {
         /// Moves the endpoint under `handle` by `offset`, snapped to 45° around the other end.
         func moveEndpoint(_ start: inout CGPoint, _ end: inout CGPoint) {
@@ -549,6 +748,9 @@ nonisolated extension Annotation {
         case .ellipse(var ellipse):
             ellipse.rect = ellipse.rect.resized(handle, by: offset, square: constrained)
             return .ellipse(ellipse)
+
+        case .pen(let pen):
+            return .pen(pen.resized(handle, by: offset, keepingAspectRatio: constrained))
 
         case .highlight(var highlight):
             let offset = constrained ? CGSize(width: offset.width, height: 0) : offset
@@ -586,7 +788,7 @@ nonisolated extension Annotation {
         switch self {
         case .pixelate, .spotlight: 0
         case .highlight: 1
-        case .arrow, .line, .rectangle, .ellipse, .text, .counter: 2
+        case .arrow, .line, .rectangle, .ellipse, .pen, .text, .counter: 2
         }
     }
 
@@ -710,6 +912,13 @@ struct AnnotationLayer: View {
 
                 case .ellipse(let ellipse):
                     context.stroke(ellipse.path, with: .color(ellipse.color.color), lineWidth: ellipse.lineWidth)
+
+                case .pen(let pen):
+                    if pen.isDot {
+                        context.fill(pen.dotPath, with: .color(pen.color.color))
+                    } else {
+                        context.stroke(pen.path, with: .color(pen.color.color), style: pen.strokeStyle)
+                    }
 
                 case .text(let text):
                     let label = Text(text.text)

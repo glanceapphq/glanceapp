@@ -212,7 +212,7 @@ private extension EditorTool {
     var cursor: NSCursor {
         switch self {
         case .text: .iBeam
-        case .arrow, .line, .rectangle, .ellipse, .highlighter, .counter, .pixelate, .spotlight: .crosshair
+        case .arrow, .line, .rectangle, .ellipse, .pen, .highlighter, .counter, .pixelate, .spotlight: .crosshair
         }
     }
 }
