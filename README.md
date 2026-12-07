@@ -193,6 +193,8 @@ Both can be changed in **Settings → Shortcuts**.
 4. Move the exported **Glance.app** to **/Applications** and open it.
 
 > Run it from /Applications rather than straight from Xcode for daily use: macOS ties the Screen Recording permission and the "Open at login" item to the app's location and signature.
+>
+> Debug builds (**⌘R** in Xcode) are a separate app, **Glance Dev** (`com.eugenekwasny.glance.debug`), with their own Screen Recording permission and settings, so they work next to an installed Glance. Allow **Glance Dev** on its first capture. If both run at once, give them different capture shortcuts.
 
 ### First launch
 
