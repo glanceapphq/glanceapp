@@ -1,7 +1,7 @@
 {
   "default-configuration": "Release",
   "configurations": [
-    { "name": "Debug", "file": { "anchor": "screenshot-app", "relative-path": "Config/Debug.xcconfig" } },
+    { "name": "Debug", "file": { "anchor": "Config", "relative-path": "Debug.xcconfig" } },
     "Release",
   ],
   "localizations": {
@@ -13,11 +13,12 @@
   "files": [
     { "kind": "folder", "path": "screenshot-app", "target-membership": [ "screenshot-app" ] },
     { "kind": "folder", "path": "GlanceTests", "target-membership": [ "GlanceTests" ] },
+    { "kind": "folder", "path": "Config" },
     {
       "kind": "group",
       "name": "Products",
       "children": [
-        { "path": "<PRODUCTS>/screenshot-app.app", "id": "000000000000000000000120", "type": "wrapper.application", "index": false },
+        { "path": "<PRODUCTS>/Glance.app", "id": "000000000000000000000120", "type": "wrapper.application", "index": false },
         { "path": "<PRODUCTS>/GlanceTests.xctest", "id": "000000000000000000000220", "type": "wrapper.cfbundle", "index": false },
       ],
     },
@@ -26,7 +27,7 @@
     {
       "name": "screenshot-app",
       "id": "000000000000000100000000",
-      "product": "Products/screenshot-app.app",
+      "product": "Products/Glance.app",
       "product-type": "application",
       "build-phases": [
         "compile-sources",

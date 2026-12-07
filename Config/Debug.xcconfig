@@ -13,3 +13,6 @@ GLANCE_BUNDLE_ID_SUFFIX = .debug
 EMPTY =
 SPACE = $(EMPTY) $(EMPTY)
 GLANCE_DISPLAY_NAME_SUFFIX = $(SPACE)Dev
+//
+// Kept outside screenshot-app/: everything in that folder belongs to the app
+// target, so a file there is copied into the app as a resource.
