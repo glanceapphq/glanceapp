@@ -11,6 +11,7 @@ struct CompositionView: View {
     var body: some View {
         let screenshot = model.screenshot
         let pixelatedRects = model.pixelatedRects
+        let blurredRects = model.blurredRects
         let spotlights = model.spotlights
         let layout = model.layout
 
@@ -21,11 +22,16 @@ struct CompositionView: View {
             Image(decorative: screenshot.image, scale: screenshot.scale)
                 .overlay {
                     if !pixelatedRects.isEmpty, let pixelated = model.pixelatedScreenshot {
-                        PixelationLayer(pixelatedImage: pixelated, scale: screenshot.scale, rects: pixelatedRects)
+                        RedactionLayer(image: pixelated, scale: screenshot.scale, rects: pixelatedRects)
                     }
                 }
                 .overlay {
-                    // Above pixelation, below the other annotations (`AnnotationLayer`).
+                    if !blurredRects.isEmpty, let blurred = model.blurredScreenshot {
+                        RedactionLayer(image: blurred, scale: screenshot.scale, rects: blurredRects)
+                    }
+                }
+                .overlay {
+                    // Above pixelation and blur, below the other annotations (`AnnotationLayer`).
                     if !spotlights.isEmpty {
                         SpotlightLayer(spotlights: spotlights)
                     }

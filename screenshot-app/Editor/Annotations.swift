@@ -1,4 +1,5 @@
 import AppKit
+import CoreImage
 import SwiftUI
 
 /// Annotation tools available in the editor.
@@ -318,10 +319,30 @@ nonisolated struct CounterAnnotation: Identifiable, Sendable {
     var fontSize: CGFloat { diameter * 15 / 28 }
 }
 
-/// An area of the screenshot hidden behind large pixels.
+/// An area of the screenshot hidden behind large pixels, or a smooth blur (see `RedactionStyle`).
 nonisolated struct PixelateAnnotation: Identifiable, Sendable {
     let id = UUID()
     var rect: CGRect
+    var style: RedactionStyle = .pixelate
+}
+
+/// How a `PixelateAnnotation` hides what's beneath it.
+nonisolated enum RedactionStyle: String, CaseIterable, Identifiable, Sendable {
+    /// Blocks of averaged pixels (`Pixelator`): the safe choice for passwords and keys.
+    case pixelate
+    /// A strong Gaussian blur (`Blurrer`): smoother looking, but not as safe.
+    case blur
+
+    var id: String { rawValue }
+
+    var title: String { rawValue.capitalized }
+
+    var help: String {
+        switch self {
+        case .pixelate: "Blocks of averaged pixels. Safest for passwords and keys."
+        case .blur: "Smooth blur. For passwords and keys, Pixelate is safer."
+        }
+    }
 }
 
 /// An area of the screenshot left bright while the rest of it is dimmed (see `SpotlightLayer`).
@@ -463,6 +484,13 @@ nonisolated extension Annotation {
         case .pixelate, .spotlight:
             return nil
         }
+    }
+
+    /// The same area hidden in `style`, or `nil` if it isn't a pixelate area.
+    func restyled(_ style: RedactionStyle) -> Annotation? {
+        guard case .pixelate(var pixelate) = self else { return nil }
+        pixelate.style = style
+        return .pixelate(pixelate)
     }
 
     /// Handles offered for resizing the annotation.
@@ -740,14 +768,15 @@ struct HighlightLayer: View {
     }
 }
 
-/// Shows the pixelated screenshot only inside `rects`. Sized and positioned like the screenshot.
-struct PixelationLayer: View {
-    let pixelatedImage: CGImage
+/// Shows a pixelated or blurred copy of the screenshot only inside `rects`.
+/// Sized and positioned like the screenshot.
+struct RedactionLayer: View {
+    let image: CGImage
     let scale: CGFloat
     let rects: [CGRect]
 
     var body: some View {
-        Image(decorative: pixelatedImage, scale: scale)
+        Image(decorative: image, scale: scale)
             .mask { RectsShape(rects: rects) }
             .allowsHitTesting(false)
     }
@@ -798,6 +827,8 @@ nonisolated enum Pixelator {
     ///
     /// Averages by downscaling with high-quality interpolation, then upscales without interpolation.
     /// (`CIPixellate` samples one pixel per block instead, which lets thin text vanish or flicker.)
+    /// Each block keeps a single colour for its whole area, so there is nothing left to recover:
+    /// that's why pixelation, not blur (`Blurrer`), is the default and the safe choice.
     static func pixelate(_ image: CGImage, blockSize: CGFloat) -> CGImage? {
         let block = max(Int(blockSize.rounded()), 1)
         let width = image.width
@@ -821,5 +852,28 @@ nonisolated enum Pixelator {
         let gridHeight = smallHeight * block
         large.draw(smallImage, in: CGRect(x: 0, y: height - gridHeight, width: smallWidth * block, height: gridHeight))
         return large.makeImage()
+    }
+}
+
+/// Creates blurred copies of screenshots for `PixelateAnnotation` in the `.blur` style.
+///
+/// Blur is the "pretty" option, not the "secure" one: a Gaussian blur spreads every pixel
+/// smoothly over its neighbours, and short, predictable text (a password, a key, a card number)
+/// can sometimes be matched by blurring guesses the same way. Pixelation (`Pixelator`) is safer.
+nonisolated enum Blurrer {
+    /// Returns `image` blurred with a Gaussian of `radius` pixels, the same size as `image`.
+    ///
+    /// The image is extended infinitely with its edge pixels before blurring and cropped back
+    /// afterwards, so edges blur into themselves rather than into transparent black (which would
+    /// show as dark, see-through borders).
+    static func blur(_ image: CGImage, radius: CGFloat) -> CGImage? {
+        let input = CIImage(cgImage: image)
+        let extent = input.extent
+        let output = input.clampedToExtent()
+            .applyingGaussianBlur(sigma: radius)
+            .cropped(to: extent)
+        // RGBA output needs an RGB colour space; anything else (e.g. a grayscale import) becomes sRGB.
+        let colorSpace = image.colorSpace.flatMap { $0.model == .rgb ? $0 : nil } ?? CGColorSpace(name: CGColorSpace.sRGB)!
+        return CIContext().createCGImage(output, from: extent, format: .RGBA8, colorSpace: colorSpace)
     }
 }

@@ -40,6 +40,8 @@ final class EditorModel {
         }
     }
     var windowFrame: WindowFrameStyle { didSet { savePreferences() } }
+    /// Style for new pixelate areas. Use `selectRedactionStyle(_:)` to also restyle the selected one.
+    var redactionStyle: RedactionStyle { didSet { savePreferences() } }
     /// Title shown in the window frame's title bar; empty hides it.
     /// Belongs to this image: kept in its `EditorDocument`, not remembered for the next screenshot.
     var frameTitle: String
@@ -69,6 +71,7 @@ final class EditorModel {
     private(set) var textEditing: TextEditingSession?
 
     @ObservationIgnored private var pixelatedCache: CGImage?
+    @ObservationIgnored private var blurredCache: CGImage?
 
     /// The decoded background image while the image background is shown, loaded off the main
     /// actor so `CompositionView` never decodes. Held here, so the editor keeps drawing it
@@ -113,6 +116,7 @@ final class EditorModel {
         self.annotationColor = preferences.annotationColor
         self.aspectRatio = preferences.aspectRatio
         self.windowFrame = preferences.windowFrame
+        self.redactionStyle = preferences.redactionStyle
         self.frameTitle = document?.frameTitle ?? ""
         self.annotations = document?.annotations ?? []
         updateBackgroundImage()
@@ -133,7 +137,8 @@ final class EditorModel {
             backgroundBlur: backgroundBlur,
             annotationColor: annotationColor,
             aspectRatio: aspectRatio,
-            windowFrame: windowFrame
+            windowFrame: windowFrame,
+            redactionStyle: redactionStyle
         )
     }
 
@@ -151,6 +156,7 @@ final class EditorModel {
         annotationColor = defaults.annotationColor
         aspectRatio = defaults.aspectRatio
         windowFrame = defaults.windowFrame
+        redactionStyle = defaults.redactionStyle
     }
 
     /// Switches to the custom background. The first time, its colours start from the
@@ -260,9 +266,14 @@ final class EditorModel {
     }
 
     /// Areas to pixelate, in screenshot space.
-    var pixelatedRects: [CGRect] {
+    var pixelatedRects: [CGRect] { redactedRects(.pixelate) }
+
+    /// Areas to blur, in screenshot space.
+    var blurredRects: [CGRect] { redactedRects(.blur) }
+
+    private func redactedRects(_ style: RedactionStyle) -> [CGRect] {
         visibleAnnotations.compactMap {
-            if case .pixelate(let pixelate) = $0 { pixelate.rect } else { nil }
+            if case .pixelate(let pixelate) = $0, pixelate.style == style { pixelate.rect } else { nil }
         }
     }
 
@@ -286,6 +297,31 @@ final class EditorModel {
             pixelatedCache = Pixelator.pixelate(screenshot.image, blockSize: 12 * screenshot.scale)
         }
         return pixelatedCache
+    }
+
+    /// Blurred copy of the screenshot, created on first use. The radius matches the pixelation
+    /// block size, strong enough that text is unreadable at normal sizes.
+    var blurredScreenshot: CGImage? {
+        if blurredCache == nil {
+            blurredCache = Blurrer.blur(screenshot.image, radius: 12 * screenshot.scale)
+        }
+        return blurredCache
+    }
+
+    /// Whether the toolbar offers the redaction style instead of colours: while drawing with the
+    /// Pixelate tool, or when a pixelate area is selected. Pixelate areas have no colour.
+    var showsRedactionStyle: Bool {
+        if let selected = selectedAnnotation {
+            if case .pixelate = selected { return true }
+            return false
+        }
+        return activeTool == .pixelate
+    }
+
+    /// The style the toolbar shows as chosen: the selected area's, otherwise the one for new areas.
+    var displayedRedactionStyle: RedactionStyle {
+        if case .pixelate(let pixelate) = selectedAnnotation { return pixelate.style }
+        return redactionStyle
     }
 
     var isEditingText: Bool { textEditing != nil }
@@ -404,7 +440,7 @@ final class EditorModel {
                 let rect = HighlightAnnotation.rect(from: start, to: end, band: highlightBand)
                 draft = .highlight(HighlightAnnotation(rect: rect, color: annotationColor))
             case .pixelate:
-                draft = .pixelate(PixelateAnnotation(rect: CGRect(corner: start, to: end, square: isConstrained)))
+                draft = .pixelate(PixelateAnnotation(rect: CGRect(corner: start, to: end, square: isConstrained), style: redactionStyle))
             case .spotlight:
                 draft = .spotlight(SpotlightAnnotation(rect: CGRect(corner: start, to: end, square: isConstrained)))
             case .text, .counter, nil:
@@ -479,6 +515,18 @@ final class EditorModel {
               let index = annotations.firstIndex(where: { $0.id == selected.id })
         else { return }
         change { $0[index] = recolored }
+    }
+
+    /// Sets the style for new pixelate areas and restyles the selected one, like `selectColor(_:)`.
+    func selectRedactionStyle(_ style: RedactionStyle) {
+        redactionStyle = style
+
+        guard let selected = selectedAnnotation,
+              case .pixelate(let pixelate) = selected, pixelate.style != style,
+              let restyled = selected.restyled(style),
+              let index = annotations.firstIndex(where: { $0.id == selected.id })
+        else { return }
+        change { $0[index] = restyled }
     }
 
     func undo() {

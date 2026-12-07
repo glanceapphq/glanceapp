@@ -97,11 +97,26 @@ struct EditorToolbar: View {
                 }
             }
 
+            // Pixelate areas have no colour, so their style takes the colours' place.
+            // The dots stay in the layout (hidden) so the toolbar doesn't shift.
+            let showsRedactionStyle = model.showsRedactionStyle
             HStack(spacing: 6) {
                 ForEach(AnnotationColor.allCases) { color in
                     ColorDot(color: color, isSelected: model.annotationColor == color) {
                         model.selectColor(color)
                     }
+                }
+            }
+            .opacity(showsRedactionStyle ? 0 : 1)
+            .disabled(showsRedactionStyle)
+            .accessibilityHidden(showsRedactionStyle)
+            .overlay {
+                if showsRedactionStyle {
+                    ChipPicker(
+                        selection: Binding(get: { model.displayedRedactionStyle }, set: { model.selectRedactionStyle($0) }),
+                        title: \.title,
+                        help: \.help
+                    )
                 }
             }
 
@@ -309,7 +324,7 @@ private struct EditorInspector: View {
             Button("Reset to Defaults", action: model.resetStyle)
                 .controlSize(.small)
                 .disabled(model.hasDefaultStyle)
-                .help("Restore default background, blur, aspect, padding, corner radius, frame and arrow color")
+                .help("Restore default background, blur, aspect, padding, corner radius, frame, annotation color and pixelate style")
                 .padding([.horizontal, .bottom], 16)
                 .padding(.top, 8)
         }
