@@ -16,6 +16,8 @@ struct EditorPreferences: Equatable {
     var annotationColor: AnnotationColor = .red
     var aspectRatio: CanvasAspectRatio = .auto
     var windowFrame: WindowFrameStyle = .none
+    /// Style for new pixelate areas. Pixelate stays the default: it's the safe one.
+    var redactionStyle: RedactionStyle = .pixelate
 
     static let defaults = EditorPreferences()
 
@@ -30,6 +32,7 @@ struct EditorPreferences: Equatable {
         static let annotationColor = "editor.annotationColor"
         static let aspectRatio = "editor.aspectRatio"
         static let windowFrame = "editor.windowFrame"
+        static let redactionStyle = "editor.redactionStyle"
     }
 
     /// Reads saved preferences, falling back to defaults for missing or invalid values.
@@ -60,6 +63,9 @@ struct EditorPreferences: Equatable {
         }
         if let windowFrame = store.string(forKey: Key.windowFrame).flatMap(WindowFrameStyle.init) {
             preferences.windowFrame = windowFrame
+        }
+        if let redactionStyle = store.string(forKey: Key.redactionStyle).flatMap(RedactionStyle.init) {
+            preferences.redactionStyle = redactionStyle
         }
         return preferences
     }
@@ -101,6 +107,7 @@ struct EditorPreferences: Equatable {
         store.set(annotationColor.rawValue, forKey: Key.annotationColor)
         store.set(aspectRatio.rawValue, forKey: Key.aspectRatio)
         store.set(windowFrame.rawValue, forKey: Key.windowFrame)
+        store.set(redactionStyle.rawValue, forKey: Key.redactionStyle)
     }
 }
 

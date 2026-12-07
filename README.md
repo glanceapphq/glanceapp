@@ -17,7 +17,7 @@
 - 🧊 **Frozen screen** — menus, tooltips and hover states stay put while you select
 - 🔍 **Pixel-perfect selection** — magnifier loupe, crosshair and snapping to window edges
 - 🎨 **Presentation-ready in one step** — gradient, custom-colour or image backgrounds, aspect ratio presets for social posts, macOS window frames, padding, rounded corners and a soft shadow
-- ✏️ **Markup tools** — arrows, lines, boxes, circles, a highlighter, text, numbered steps and pixelation for sensitive data, and a spotlight to dim everything else
+- ✏️ **Markup tools** — arrows, lines, boxes, circles, a highlighter, text, numbered steps, pixelation or blur for sensitive data, and a spotlight to dim everything else
 - 📋 **Copy or save** — Retina-resolution PNG to the clipboard, Downloads or any folder you choose
 - 🕘 **Recent captures** — reopen any of your last 10 screenshots, annotations included
 - 🔒 **Private by design** — no accounts, no cloud, no network access
@@ -83,7 +83,7 @@
 | 🖍 Highlighter | **H** | Mark a line of text or a value like a marker on paper: the text stays crisp. Hold **Shift** to keep the height and sweep along a line. |
 | **T** Text | **T** | Add a label. Click, type, press Enter. Double-click a label to edit it. |
 | ① Counter | **N** | Number the steps in a flow — each click adds the next number. |
-| ▦ Pixelate | **P** | Hide emails, names, tokens and other sensitive data. |
+| ▦ Pixelate | **P** | Hide emails, names, tokens and other sensitive data. Switch between **Pixelate** and a smooth **Blur** in the toolbar; your choice is remembered, and picking a style while an area is selected changes that area. |
 | ◎ Spotlight | **S** | Dim everything except the area that matters. Draw several to keep more areas bright. |
 
 - **6 colours** — red, orange, yellow, green, blue, white.
@@ -93,6 +93,7 @@
 - **Double-click to edit text** — fix a typo in place; clear the text to remove the label.
 - **Full undo/redo** (⌘Z / ⇧⌘Z) for every change: adding, moving, resizing, editing, recolouring, deleting.
 - **Real pixelation** — each block is the *average* of the pixels beneath it, so text becomes genuinely unreadable instead of flickering through.
+- **Or a smooth blur** — nicer for faces and backgrounds on a clean UI, with no dark edges. For passwords and keys, Pixelate is the safer choice.
 
 ### Zoom in on the details
 
@@ -222,13 +223,13 @@ screenshot-app/
 GlanceTests/     XCTest unit tests (⌘U)
 ```
 
-**Tests:** press **⌘U** in Xcode or run `xcodebuild test -scheme screenshot-app -destination 'platform=macOS'`. They cover annotation editing and resizing, undo, text editing, selection snapping and cropping, canvas layout per aspect ratio, rendering, ellipses and lines, highlights, pixelation and spotlights, the toolbar fitting the smallest window, opening images (DPI, orientation, clipboard), hot keys, preferences and capture history. Tests run inside the app as their host, which skips the menu bar item and global hot keys, and use throwaway defaults suites, so they never touch your settings.
+**Tests:** press **⌘U** in Xcode or run `xcodebuild test -scheme screenshot-app -destination 'platform=macOS'`. They cover annotation editing and resizing, undo, text editing, selection snapping and cropping, canvas layout per aspect ratio, rendering, ellipses and lines, highlights, pixelation, blur and spotlights, the toolbar fitting the smallest window, opening images (DPI, orientation, clipboard), hot keys, preferences and capture history. Tests run inside the app as their host, which skips the menu bar item and global hot keys, and use throwaway defaults suites, so they never touch your settings.
 
 Design notes:
 
 - **One view for screen and export** — `CompositionView` is shown in the editor and rendered by `ImageRenderer` for export, so output always matches the editor.
 - **Annotations live in screenshot coordinates**, so they stay attached to content when padding or the aspect ratio changes. Convert with `EditorModel.screenshotOrigin` (computed by `CanvasLayout`), never with `padding`: with an aspect ratio the screenshot sits further in than the padding.
-- **Layers, bottom to top:** screenshot → pixelation → spotlight dimming → highlights → other annotations. Clicks select in the same order (`Annotation.drawingLayer`), so whatever is drawn on top is what you click, whatever order things were added in. Highlights are separate views with `.multiply` blending (`HighlightLayer`), since blend modes inside the annotations' `Canvas` don't mix with the image below.
+- **Layers, bottom to top:** screenshot → pixelation → blur → spotlight dimming → highlights → other annotations. Clicks select in the same order (`Annotation.drawingLayer`), so whatever is drawn on top is what you click, whatever order things were added in. Highlights are separate views with `.multiply` blending (`HighlightLayer`), since blend modes inside the annotations' `Canvas` don't mix with the image below.
 - **Canvas input is handled in AppKit** (`CanvasInputView`), because SwiftUI gestures report wrong locations inside a magnified `NSScrollView`.
 - **Global hot keys use Carbon `RegisterEventHotKey`**: no Accessibility permission needed, and the key press isn't leaked to the frontmost app.
 
