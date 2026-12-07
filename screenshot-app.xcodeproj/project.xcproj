@@ -1,7 +1,7 @@
 {
   "default-configuration": "Release",
   "configurations": [
-    "Debug",
+    { "name": "Debug", "file": { "anchor": "Config", "relative-path": "Debug.xcconfig" } },
     "Release",
   ],
   "localizations": {
@@ -13,11 +13,12 @@
   "files": [
     { "kind": "folder", "path": "screenshot-app", "target-membership": [ "screenshot-app" ] },
     { "kind": "folder", "path": "GlanceTests", "target-membership": [ "GlanceTests" ] },
+    { "kind": "folder", "path": "Config" },
     {
       "kind": "group",
       "name": "Products",
       "children": [
-        { "path": "<PRODUCTS>/screenshot-app.app", "id": "000000000000000000000120", "type": "wrapper.application", "index": false },
+        { "path": "<PRODUCTS>/Glance.app", "id": "000000000000000000000120", "type": "wrapper.application", "index": false },
         { "path": "<PRODUCTS>/GlanceTests.xctest", "id": "000000000000000000000220", "type": "wrapper.cfbundle", "index": false },
       ],
     },
@@ -26,7 +27,7 @@
     {
       "name": "screenshot-app",
       "id": "000000000000000100000000",
-      "product": "Products/screenshot-app.app",
+      "product": "Products/Glance.app",
       "product-type": "application",
       "build-phases": [
         "compile-sources",
@@ -45,14 +46,14 @@
         "ENABLE_PREVIEWS": "YES",
         "ENABLE_USER_SELECTED_FILES": "readwrite",
         "GENERATE_INFOPLIST_FILE": "YES",
-        "INFOPLIST_KEY_CFBundleDisplayName": "Glance",
+        "INFOPLIST_KEY_CFBundleDisplayName": "Glance$(GLANCE_DISPLAY_NAME_SUFFIX)",
         "INFOPLIST_KEY_ITSAppUsesNonExemptEncryption": "NO",
         "INFOPLIST_KEY_LSApplicationCategoryType": "public.app-category.utilities",
         "INFOPLIST_KEY_LSUIElement": "YES",
         "INFOPLIST_KEY_NSHumanReadableCopyright": "© 2026 Eugene Kwasny",
         "LD_RUNPATH_SEARCH_PATHS": "@executable_path/../Frameworks",
         "MARKETING_VERSION": "1.9",
-        "PRODUCT_BUNDLE_IDENTIFIER": "com.eugenekwasny.glance",
+        "PRODUCT_BUNDLE_IDENTIFIER": "com.eugenekwasny.glance$(GLANCE_BUNDLE_ID_SUFFIX)",
         "PRODUCT_NAME": "Glance",
         "SDKROOT": "macosx",
         "STRING_CATALOG_GENERATE_SYMBOLS": "YES",
