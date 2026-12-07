@@ -23,10 +23,10 @@ _Picking the next item from the list below._
 - [ ] Freehand pen tool — [#17](https://github.com/glanceapphq/glanceapp/issues/17)
 
 **Smarter**
-- [ ] Copy text from anywhere on screen (OCR, on-device)
-- [ ] Automatically hide emails, API keys and card numbers (on-device)
-- [ ] Pin a screenshot on top of all windows
-- [ ] Style presets you can save and reuse, with an optional watermark
+- [ ] Copy text from anywhere on screen (OCR, on-device) — [#22](https://github.com/glanceapphq/glanceapp/issues/22)
+- [ ] Automatically hide emails, API keys and card numbers (on-device) — [#23](https://github.com/glanceapphq/glanceapp/issues/23)
+- [ ] Pin a screenshot on top of all windows — [#24](https://github.com/glanceapphq/glanceapp/issues/24)
+- [ ] Style presets you can save and reuse, with an optional watermark — [#25](https://github.com/glanceapphq/glanceapp/issues/25)
 
 **For developers**
 - [ ] Code snippets: paste code, get a beautiful image with syntax highlighting, themes and a window frame
