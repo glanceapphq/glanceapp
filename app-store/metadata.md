@@ -58,7 +58,7 @@ MARK IT UP
 • Six colours
 • Move, resize, recolour and edit annotations after drawing
 • Full undo and redo
-• Real pixelation that makes sensitive text genuinely unreadable
+• Real pixelation that makes sensitive text genuinely unreadable, or a smooth blur for a cleaner look
 
 SHARE IT
 • Copy to the clipboard, or save a Retina-sharp PNG to Downloads or any folder you choose
@@ -76,9 +76,9 @@ Words already in the name and subtitle are indexed on their own, so they aren't 
 
 screen capture,markup,annotate,snip,snipping,screen grab,arrow,highlight,pixelate,blur,clipboard
 
-## What's New (1.8)
+## What's New (1.9)
 
-Two new markup tools. Ellipse (press O): drag to circle the thing that matters, hold Shift for a perfect circle. Line (press L): a plain line for underlining or connecting things without an arrowhead, hold Shift to snap to 45°. Both come in all six colours and can be moved, resized, recoloured and deleted like any other annotation. They're picked by their outline, so you can draw arrows and labels inside an ellipse without grabbing it.
+Blur as an alternative to pixelation. With the Pixelate tool (press P), switch between Pixelate and Blur in the toolbar: a smooth, strong blur that looks nicer on faces, backgrounds and clean UI, with no dark edges. Your choice is remembered, each area keeps the style it was drawn with, and picking a style while an area is selected changes it (undo works as usual). Pixelate stays the default, as it's the safer choice for passwords and keys.
 
 ## App Review Information
 

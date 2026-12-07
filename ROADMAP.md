@@ -20,7 +20,6 @@ _Picking the next item from the list below._
 - [ ] Drag the finished image out of the editor into any app — [#3](https://github.com/glanceapphq/glanceapp/issues/3)
 
 **More ways to mark up**
-- [ ] Blur as an alternative to pixelation — [#16](https://github.com/glanceapphq/glanceapp/issues/16)
 - [ ] Freehand pen tool — [#17](https://github.com/glanceapphq/glanceapp/issues/17)
 
 **Smarter**
@@ -44,6 +43,7 @@ _Picking the next item from the list below._
 
 ## Shipped
 
+- **1.9** — Blur as an alternative to pixelation: a smooth look for faces and backgrounds, with Pixelate still the safe default
 - **1.8** — Ellipse and line tools: circle what matters, underline or connect things without an arrowhead
 - **1.7** — Highlighter: mark text like a marker on paper, with the text underneath staying crisp
 - **1.6** — Spotlight: dim everything except the areas that matter, with annotations staying readable on top
