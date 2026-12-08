@@ -19,9 +19,6 @@ _Picking the next item from the list below._
 **Ready to post**
 - [ ] Drag the finished image out of the editor into any app — [#3](https://github.com/glanceapphq/glanceapp/issues/3)
 
-**More ways to mark up**
-- [ ] Freehand pen tool — [#17](https://github.com/glanceapphq/glanceapp/issues/17)
-
 **Smarter**
 - [ ] Copy text from anywhere on screen (OCR, on-device) — [#22](https://github.com/glanceapphq/glanceapp/issues/22)
 - [ ] Automatically hide emails, API keys and card numbers (on-device) — [#23](https://github.com/glanceapphq/glanceapp/issues/23)
@@ -43,6 +40,7 @@ _Picking the next item from the list below._
 
 ## Shipped
 
+- **1.10** — Freehand pen: draw a squiggle, a rough circle or a check mark, smoothed into clean curves with sharp corners kept
 - **1.9** — Blur as an alternative to pixelation: a smooth look for faces and backgrounds, with Pixelate still the safe default
 - **1.8** — Ellipse and line tools: circle what matters, underline or connect things without an arrowhead
 - **1.7** — Highlighter: mark text like a marker on paper, with the text underneath staying crisp

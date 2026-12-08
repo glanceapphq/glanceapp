@@ -52,7 +52,7 @@ PRESENTATION-READY IN ONE STEP
 • Your style is remembered for the next screenshot
 
 MARK IT UP
-• Arrows, lines, rectangles, circles, text, numbered steps and pixelation
+• Arrows, lines, rectangles, circles, a freehand pen, text, numbered steps and pixelation
 • Spotlight: dim everything except the areas that matter
 • Highlighter that marks text like a real marker, keeping it crisp
 • Six colours
@@ -76,9 +76,9 @@ Words already in the name and subtitle are indexed on their own, so they aren't 
 
 screen capture,markup,annotate,snip,snipping,screen grab,arrow,highlight,pixelate,blur,clipboard
 
-## What's New (1.9)
+## What's New (1.10)
 
-Blur as an alternative to pixelation. With the Pixelate tool (press P), switch between Pixelate and Blur in the toolbar: a smooth, strong blur that looks nicer on faces, backgrounds and clean UI, with no dark edges. Your choice is remembered, each area keeps the style it was drawn with, and picking a style while an area is selected changes it (undo works as usual). Pixelate stays the default, as it's the safer choice for passwords and keys.
+A freehand pen. Press D and draw: a squiggle under a word, a rough circle, a check mark. Strokes are smoothed into clean curves while sharp corners stay sharp, and a click draws a dot. Pen strokes come in all six colours and can be moved, resized (hold Shift to keep their proportions), recoloured and deleted like any other annotation, with full undo. They're picked by the line itself, so you can draw inside a loop without grabbing it.
 
 ## App Review Information
 
