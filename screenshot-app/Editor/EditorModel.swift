@@ -404,6 +404,9 @@ final class EditorModel {
                 addAnnotation(.counter(CounterAnnotation(center: point, number: nextCounterNumber, color: annotationColor)))
             case .text:
                 textEditing = TextEditingSession(origin: point, color: annotationColor)
+            case .pen:
+                // Starts as a dot, so a click without a drag still draws something.
+                draft = .pen(PenAnnotation(points: [point], color: annotationColor))
             case .arrow, .line, .rectangle, .ellipse, .highlighter, .pixelate, .spotlight, nil:
                 break
             }
@@ -427,6 +430,15 @@ final class EditorModel {
                 draft = .rectangle(RectangleAnnotation(rect: CGRect(corner: start, to: end, square: isConstrained), color: annotationColor))
             case .ellipse:
                 draft = .ellipse(EllipseAnnotation(rect: CGRect(corner: start, to: end, square: isConstrained), color: annotationColor))
+            case .pen:
+                var pen: PenAnnotation
+                if case .pen(let drawn) = draft { pen = drawn } else { pen = PenAnnotation(points: [start], color: annotationColor) }
+                // Every event is kept until the stroke ends (then it's simplified), except repeats,
+                // e.g. from pressing Shift without moving.
+                if pen.points.last != end {
+                    pen.points.append(end)
+                    draft = .pen(pen)
+                }
             case .highlighter:
                 // Shift locks the band where it is when pressed; releasing it frees the height again.
                 if isConstrained {
@@ -456,6 +468,10 @@ final class EditorModel {
                 return
             }
 
+            if case .pen(var pen) = draft {
+                pen.points = PenAnnotation.simplified(pen.points, tolerance: PenAnnotation.simplificationTolerance / zoom)
+                draft = .pen(pen)
+            }
             if let draft, Self.isLargeEnough(draft) {
                 addAnnotation(draft)
             }
@@ -620,7 +636,7 @@ final class EditorModel {
         case .highlight(let highlight): highlight.rect.width >= 4 && highlight.rect.height >= 4
         case .pixelate(let pixelate): pixelate.rect.width >= 4 && pixelate.rect.height >= 4
         case .spotlight(let spotlight): spotlight.rect.width >= 4 && spotlight.rect.height >= 4
-        case .text, .counter: true
+        case .pen, .text, .counter: true
         }
     }
 
