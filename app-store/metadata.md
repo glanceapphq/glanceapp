@@ -6,8 +6,8 @@ Texts to paste into App Store Connect for Glance. Limits are App Store Connect's
 
 | Field | Value |
 |---|---|
-| Name (30) | Glance – Screenshot Tool |
-| Subtitle (30) | Capture, mark up & share |
+| Name (30) | Glance: Screenshot & Annotate |
+| Subtitle (30) | Snipping Tool, Markup & Blur |
 | Bundle ID | com.eugenekwasny.glance |
 | SKU | glance-mac |
 | Primary category | Utilities |
@@ -21,11 +21,13 @@ Texts to paste into App Store Connect for Glance. Limits are App Store Connect's
 
 ## Promotional text (170)
 
-Capture any area, window or screen, frame it on a polished background and mark it up — then paste it anywhere. Native, fast and completely offline.
+New: a freehand pen and smooth blur. Capture, frame and mark up screenshots in two keystrokes — native, fast and 100% offline.
+
+Not indexed for search, but it can be changed without a new release: refresh it with each feature.
 
 ## Description (4000)
 
-Glance turns screenshots into images worth sharing — in two keystrokes.
+Capture, frame and annotate screenshots in two keystrokes: arrows, numbered steps, blur and beautiful backgrounds — native, fast and 100% offline.
 
 Press a shortcut, pick an area or a window, and Glance frames your capture on a beautiful background with padding, rounded corners and a soft shadow. Add arrows, boxes, labels or numbered steps, pixelate anything private, and copy the result straight to your clipboard. It's ready to paste into Slack, a doc, a bug report or a post.
 
@@ -72,9 +74,20 @@ Native Swift app built with ScreenCaptureKit, SwiftUI and AppKit. It lives in yo
 
 ## Keywords (100)
 
-Words already in the name and subtitle are indexed on their own, so they aren't repeated here.
+Words in the name, subtitle and keywords are indexed separately and combined by the App Store, so:
 
-screen capture,markup,annotate,snip,snipping,screen grab,arrow,highlight,pixelate,blur,clipboard
+- Nothing from the name or subtitle is repeated here (screenshot, annotate, snipping, tool, markup, blur).
+- Each word appears once: `screen` alone covers "screen capture", "screen grab" and "screen snip".
+- Commas only, no spaces; singular forms (plurals are matched).
+- No competitor names (App Review Guideline 2.3.7).
+
+capture,screen,grab,snip,arrow,highlight,pixelate,redact,censor,clipboard,beautify,background,frame
+
+### Spanish (Mexico) localization
+
+Same English name and subtitle, a second set of keywords. The US storefront is commonly reported to index this localization too (not documented by Apple):
+
+snipit,screengrab,shot,print,callout,steps,numbered,mockup,editor,image,crop,window,menubar,offline
 
 ## What's New (1.10)
 
@@ -107,10 +120,13 @@ To decide: price (free or paid) and countries.
 
 ## Screenshots
 
-The Mac App Store needs at least one screenshot, in 16:10: 1280×800, 1440×900, 2560×1600 or 2880×1800. Suggested set:
+The Mac App Store takes 1 to 10 screenshots, in 16:10: 1280×800, 1440×900, 2560×1600 or 2880×1800. The first ones show in search results, so each one leads with a large caption that is readable at thumbnail size, and shows a close-up rather than the whole editor window.
 
-1. The editor with a framed screenshot and annotations: "Beautiful screenshots in two keystrokes"
-2. Area selection with the loupe and crosshair: "Pixel-perfect selection"
-3. Markup tools with arrows, numbers and pixelation: "Say what you mean"
-4. Background presets in the inspector: "Presentation-ready in one step"
-5. The menu bar menu with Recent Captures: "Always one click away"
+1. A framed result on a gradient: "Beautiful screenshots in two keystrokes"
+2. Close-up of markup with arrows, numbered steps and blur: "Arrows, steps, blur"
+3. Area selection with the loupe and crosshair: "Pixel-perfect selection"
+4. The same image in 16:9, 1:1 and 9:16: "Sized for every feed"
+5. Background presets and window frame in the inspector: "Presentation-ready in one step"
+6. The menu bar menu with Recent Captures: "100% offline. No account."
+
+An app preview (up to 30 seconds) showing shortcut → selection → markup → paste also fits here.
