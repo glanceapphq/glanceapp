@@ -47,27 +47,23 @@ struct SettingsView: View {
                 LabeledContent("Save screenshots to") {
                     HStack(spacing: 8) {
                         let folder = SaveFolder()
-                        Label {
-                            Text(folder.title)
-                        } icon: {
-                            Image(nsImage: NSWorkspace.shared.icon(forFile: folder.folder.path(percentEncoded: false)))
-                                .resizable()
-                                .frame(width: 16, height: 16)
+                        if let url = folder.folder, let title = folder.title {
+                            Label {
+                                Text(title)
+                            } icon: {
+                                Image(nsImage: NSWorkspace.shared.icon(forFile: url.path(percentEncoded: false)))
+                                    .resizable()
+                                    .frame(width: 16, height: 16)
+                            }
+                        } else {
+                            Text("Ask on first save")
+                                .foregroundStyle(.secondary)
                         }
 
                         Button("Choose…", action: chooseSaveFolder)
-
-                        if saveFolderBookmark != nil {
-                            Button {
-                                SaveFolder().reset()
-                                saveFolderError = nil
-                            } label: {
-                                Image(systemName: "arrow.counterclockwise")
-                            }
-                            .buttonStyle(.borderless)
-                            .help("Save to Downloads")
-                        }
                     }
+                    // Redraw when the bookmark changes, e.g. after choosing a folder in the editor.
+                    .id(saveFolderBookmark)
                 }
             } header: {
                 Text("Export")
@@ -148,15 +144,7 @@ struct SettingsView: View {
     }
 
     private func chooseSaveFolder() {
-        let panel = NSOpenPanel()
-        panel.canChooseDirectories = true
-        panel.canChooseFiles = false
-        panel.canCreateDirectories = true
-        panel.allowsMultipleSelection = false
-        panel.prompt = "Choose"
-        panel.message = "Choose where Glance saves screenshots."
-        panel.directoryURL = SaveFolder().customFolder ?? .desktopDirectory
-
+        let panel = SaveFolder().makeOpenPanel()
         guard panel.runModal() == .OK, let folder = panel.url else { return }
         do {
             try SaveFolder().choose(folder)

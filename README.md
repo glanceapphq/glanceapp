@@ -18,7 +18,7 @@
 - 🔍 **Pixel-perfect selection** — magnifier loupe, crosshair and snapping to window edges
 - 🎨 **Presentation-ready in one step** — gradient, custom-colour or image backgrounds, aspect ratio presets for social posts, macOS window frames, padding, rounded corners and a soft shadow
 - ✏️ **Markup tools** — arrows, lines, boxes, circles, a freehand pen, a highlighter, text, numbered steps, pixelation or blur for sensitive data, and a spotlight to dim everything else
-- 📋 **Copy or save** — Retina-resolution PNG to the clipboard, Downloads or any folder you choose
+- 📋 **Copy or save** — Retina-resolution PNG to the clipboard or a folder you choose
 - 🕘 **Recent captures** — reopen any of your last 10 screenshots, annotations included
 - 🔒 **Private by design** — no accounts, no cloud, no network access
 
@@ -107,7 +107,7 @@
 **Paste it anywhere in a second.**
 
 - **Copy (⌘C)** — puts the finished image on the clipboard (PNG + TIFF, so it pastes into every app).
-- **Save (⌘S)** — writes a PNG to Downloads or any folder you choose in Settings (Desktop included), named like macOS does (`Screenshot 2026-11-07 at 15.04.32.png`). Existing files are never overwritten.
+- **Save (⌘S)** — writes a PNG to the folder you choose (Glance asks on the first save; change it in Settings), named like macOS does (`Screenshot 2026-11-07 at 15.04.32.png`). Existing files are never overwritten.
 - **Retina-sharp** — exports at the full resolution of your display, with correct DPI so images open at their on-screen size.
 - **Transparent PNGs** — choose the "None" background to keep transparency, shadow included.
 
@@ -182,7 +182,7 @@ Both can be changed in **Settings → Shortcuts**.
 
 - macOS 27.2 or later
 - **Screen Recording** permission (asked for on first capture)
-- Saving goes to **Downloads** out of the box; pick any other folder in **Settings → Export**
+- Glance asks where to save screenshots the first time you save; change the folder in **Settings → Export**
 
 ## Installation
 
@@ -205,7 +205,7 @@ Both can be changed in **Settings → Shortcuts**.
 
 ## Privacy
 
-Glance works entirely offline. Screenshots exist only in memory (including Recent Captures, which is cleared when you quit), on your clipboard, or in the folder you save them to. Images you choose as backgrounds are copied (downscaled) into Glance's own folder inside its sandbox container, so they keep working if the original moves; removing one from the list deletes its copy. Nothing is collected, uploaded or shared. It runs in the macOS App Sandbox: the only access it has is Screen Recording (to capture), your Downloads folder, the save folder you pick yourself, and the images you choose to open.
+Glance works entirely offline. Screenshots exist only in memory (including Recent Captures, which is cleared when you quit), on your clipboard, or in the folder you save them to. Images you choose as backgrounds are copied (downscaled) into Glance's own folder inside its sandbox container, so they keep working if the original moves; removing one from the list deletes its copy. Nothing is collected, uploaded or shared. It runs in the macOS App Sandbox: the only access it has is Screen Recording (to capture), the save folder you pick yourself, and the images you choose to open.
 
 ---
 

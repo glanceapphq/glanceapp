@@ -1,12 +1,13 @@
 import AppKit
 
-/// Folder that "Save" writes screenshots to: Downloads, or a folder the user picked.
+/// Folder that "Save" writes screenshots to, chosen by the user.
 ///
-/// The app is sandboxed: an entitlement allows writing to Downloads, but any other
-/// folder (Desktop included) has to be picked by the user in an open panel. Access to
-/// it is kept across launches with a security-scoped bookmark.
+/// The app is sandboxed and has no access to any folder by default (App Review also
+/// rejects pre-set save locations such as Downloads), so the user picks the folder in
+/// an open panel: in Settings, or on the first save. Access to it is kept across
+/// launches with a security-scoped bookmark.
 struct SaveFolder {
-    /// `UserDefaults` key holding the bookmark of the picked folder; absent for Downloads.
+    /// `UserDefaults` key holding the bookmark of the chosen folder; absent until one is chosen.
     static let bookmarkKey = "saveFolderBookmark"
 
     private let store: UserDefaults
@@ -15,24 +16,16 @@ struct SaveFolder {
         self.store = store
     }
 
-    /// The picked folder, or `nil` when saving to Downloads (or when it can't be found).
-    var customFolder: URL? {
+    /// The chosen folder, or `nil` when none was chosen (or it can't be found).
+    var folder: URL? {
         guard let bookmark = store.data(forKey: Self.bookmarkKey) else { return nil }
         var isStale = false
         return try? URL(resolvingBookmarkData: bookmark, options: .withSecurityScope, bookmarkDataIsStale: &isStale)
     }
 
-    var isCustom: Bool { store.data(forKey: Self.bookmarkKey) != nil }
-
-    /// Where screenshots are saved. (In the sandbox, Downloads is reached through a
-    /// symlink in the app's container; resolve it to show the real folder.)
-    var folder: URL {
-        customFolder ?? URL.downloadsDirectory.resolvingSymlinksInPath()
-    }
-
-    /// Folder name as Finder shows it, e.g. "Desktop".
-    var title: String {
-        FileManager.default.displayName(atPath: folder.path(percentEncoded: false))
+    /// Folder name as Finder shows it, e.g. "Desktop"; `nil` when there is no folder.
+    var title: String? {
+        folder.map { FileManager.default.displayName(atPath: $0.path(percentEncoded: false)) }
     }
 
     /// Saves to `folder` from now on. `folder` must come from an open panel, which grants access to it.
@@ -40,16 +33,9 @@ struct SaveFolder {
         store.set(try folder.bookmarkData(options: .withSecurityScope), forKey: Self.bookmarkKey)
     }
 
-    /// Goes back to saving to Downloads.
-    func reset() {
-        store.removeObject(forKey: Self.bookmarkKey)
-    }
-
     /// Runs `body` with write access to the folder.
     func withAccess<Result>(_ body: (URL) throws -> Result) throws -> Result {
-        guard let bookmark = store.data(forKey: Self.bookmarkKey) else {
-            return try body(.downloadsDirectory)
-        }
+        guard let bookmark = store.data(forKey: Self.bookmarkKey) else { throw ExportError.noSaveFolder }
 
         var isStale = false
         guard let folder = try? URL(resolvingBookmarkData: bookmark, options: .withSecurityScope, bookmarkDataIsStale: &isStale),
@@ -63,13 +49,28 @@ struct SaveFolder {
         }
         return try body(folder)
     }
+
+    /// An open panel for picking the save folder, starting at the current one (or Desktop).
+    func makeOpenPanel(message: String = "Choose where Glance saves screenshots.") -> NSOpenPanel {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.canCreateDirectories = true
+        panel.allowsMultipleSelection = false
+        panel.prompt = "Choose"
+        panel.message = message
+        panel.directoryURL = folder ?? .desktopDirectory
+        return panel
+    }
 }
 
 enum ExportError: LocalizedError {
+    case noSaveFolder
     case saveFolderUnavailable
 
     var errorDescription: String? {
         switch self {
+        case .noSaveFolder: "Choose a folder for saving screenshots in Settings."
         case .saveFolderUnavailable: "The folder for saving screenshots is no longer available. Choose it again in Settings."
         }
     }

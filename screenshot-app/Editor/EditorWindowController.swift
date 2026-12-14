@@ -64,8 +64,16 @@ final class EditorWindowController: NSObject, NSWindowDelegate {
     }
 
     /// Saves the rendered composition as PNG and closes the editor.
+    ///
+    /// The first time (or when the folder is gone) the user picks the save folder in an
+    /// open panel; later saves go straight there.
     func save() {
-        export { image in try exportService.save(image) }
+        let folder = SaveFolder()
+        guard folder.folder != nil else {
+            chooseSaveFolder(folder, message: "Choose where Glance saves screenshots. You can change it later in Settings.")
+            return
+        }
+        export { image in try exportService.save(image, to: folder) }
     }
 
     func windowWillClose(_ notification: Notification) {
@@ -87,6 +95,22 @@ final class EditorWindowController: NSObject, NSWindowDelegate {
             close()
         } catch {
             presentError(error)
+        }
+    }
+
+    /// Asks for the save folder in a sheet, then saves into it.
+    private func chooseSaveFolder(_ folder: SaveFolder, message: String) {
+        guard let window else { return }
+        let panel = folder.makeOpenPanel(message: message)
+        panel.beginSheetModal(for: window) { [weak self] response in
+            guard response == .OK, let url = panel.url, let self else { return }
+            do {
+                try folder.choose(url)
+            } catch {
+                self.presentError(error)
+                return
+            }
+            self.save()
         }
     }
 
