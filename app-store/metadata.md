@@ -61,7 +61,7 @@ MARK IT UP
 • Real pixelation that makes sensitive text genuinely unreadable, or a smooth blur for a cleaner look
 
 SHARE IT
-• Copy to the clipboard, or save a Retina-sharp PNG to Downloads or any folder you choose
+• Copy to the clipboard, or save a Retina-sharp PNG to any folder you choose
 • Transparent PNGs, shadow included
 • Reopen any of your last 10 captures from the menu bar, annotations and all
 

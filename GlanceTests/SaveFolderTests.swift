@@ -14,18 +14,35 @@ final class SaveFolderTests: XCTestCase {
         try RenderService().render(.blank(store: makeIsolatedDefaults()))
     }
 
-    func testDefaultsToDownloads() {
+    /// App Review rejects pre-set save locations: until the user picks a folder there is none.
+    func testHasNoFolderUntilOneIsChosen() {
         let folder = SaveFolder(store: makeIsolatedDefaults())
-        XCTAssertFalse(folder.isCustom)
-        XCTAssertNil(folder.customFolder)
-        XCTAssertEqual(folder.folder.lastPathComponent, "Downloads")
+        XCTAssertNil(folder.folder)
+        XCTAssertNil(folder.title)
+    }
+
+    func testSavingWithoutAFolderReportsAnError() throws {
+        let folder = SaveFolder(store: makeIsolatedDefaults())
+        XCTAssertThrowsError(try ExportService().save(try makeImage(), to: folder)) { error in
+            guard case ExportError.noSaveFolder = error else { return XCTFail("unexpected error: \(error)") }
+        }
+    }
+
+    func testOpenPanelStartsAtChosenFolder() throws {
+        let directory = try makeTemporaryFolder()
+        let folder = SaveFolder(store: makeIsolatedDefaults())
+        try folder.choose(directory)
+        let panel = folder.makeOpenPanel()
+        XCTAssertTrue(panel.canChooseDirectories)
+        XCTAssertFalse(panel.canChooseFiles)
+        XCTAssertEqual(panel.directoryURL?.resolvingSymlinksInPath().standardizedFileURL,
+                       directory.resolvingSymlinksInPath().standardizedFileURL)
     }
 
     func testSavesIntoChosenFolderWithoutOverwriting() throws {
         let directory = try makeTemporaryFolder()
         let folder = SaveFolder(store: makeIsolatedDefaults())
         try folder.choose(directory)
-        XCTAssertTrue(folder.isCustom)
         XCTAssertEqual(folder.title, directory.lastPathComponent)
 
         let image = try makeImage()
@@ -37,13 +54,6 @@ final class SaveFolderTests: XCTestCase {
         XCTAssertTrue(first.lastPathComponent.hasPrefix("Screenshot "))
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: directory.path(percentEncoded: false)).count, 2)
         XCTAssertNotNil(TestImage.decodePNG(try Data(contentsOf: second)))
-    }
-
-    func testResetGoesBackToDownloads() throws {
-        let folder = SaveFolder(store: makeIsolatedDefaults())
-        try folder.choose(try makeTemporaryFolder())
-        folder.reset()
-        XCTAssertFalse(folder.isCustom)
     }
 
     func testDeletedFolderReportsAnError() throws {
