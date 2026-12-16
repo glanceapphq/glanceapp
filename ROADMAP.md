@@ -2,7 +2,7 @@
 
 What's coming to Glance, built in small public iterations. Follow along on X with **#buildinpublic**.
 
-- **Now** — being built right now. Each item links to a GitHub issue with the full spec and ships in its own release as soon as it's ready.
+- **Now** — being built right now. Each item links to a GitHub issue with the full spec and ships in its own release as soon as it's ready: first as a [DMG on GitHub](https://github.com/glanceapphq/glanceapp/releases/latest), then in the App Store once Apple's review is through.
 - **Next** — planned for the following releases, roughly in order.
 - **Later** — bigger ideas, no promises on timing.
 

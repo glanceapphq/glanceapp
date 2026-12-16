@@ -252,6 +252,8 @@ Bump **Version** / **Build** in the target settings before each release. `--skip
 
 ### Releasing to the App Store
 
+Every feature ships on GitHub first; the App Store gets the latest `main` whenever the previous review is finished. Upload from a `release/1.x` branch cut from the release tag, so fixes asked for by App Review don't hold up `main` (see `CLAUDE.md` → "Releasing").
+
 `scripts/upload-app-store.sh` archives the app and uploads it to App Store Connect, signed for the Mac App Store. `--export` makes a signed `.pkg` locally instead. The same sandboxed build serves both channels: **Check for Updates…** appears only in Developer ID builds, because Apple re-signs App Store and TestFlight copies.
 
 Store texts, review notes and the privacy answers are in [`app-store/metadata.md`](app-store/metadata.md); the privacy policy is at https://glancemac.com/privacy.
