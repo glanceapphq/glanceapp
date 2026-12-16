@@ -24,6 +24,16 @@ Glance is a native macOS menu bar screenshot app (Swift 6 strict concurrency, Sw
 6. Open the PR with `Closes #N` in the description, and tick the issue's acceptance criteria that are met.
 7. When an issue ships, remove it from "Now" in `ROADMAP.md` and add a line under "Shipped": `- **1.x** — <feature>`.
 
+## App Store review checklist
+
+Check every PR against this, and again before each App Store submission:
+
+- Files are read and written only where the user chose: open/save panels, drag and drop, or a folder kept as a security-scoped bookmark. No default write locations (Downloads, Desktop, Pictures).
+- No networking, no private APIs, no entitlements beyond what the feature needs; `PrivacyInfo.xcprivacy` lists every required-reason API in use (e.g. UserDefaults, file timestamps).
+- Permission prompts (Screen Recording etc.) appear only when the feature needs them, and the app explains them and works sensibly when they're denied.
+- Nothing in the UI or metadata mentions other platforms, beta features, prices outside the App Store, or the DMG download.
+- **Check for Updates…** stays hidden in App Store builds.
+
 ## Conventions
 
 - Commit messages: imperative, sentence case, no prefix (e.g. "Add aspect ratio presets to the editor").
