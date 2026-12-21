@@ -7,7 +7,7 @@ import SwiftUI
 /// model are released and `onClose` lets the owner drop its reference.
 final class EditorWindowController: NSObject, NSWindowDelegate {
     /// Smallest window size; the toolbar must fit in this width (see `EditorToolbarTests`).
-    static let minimumSize = CGSize(width: 950, height: 400)
+    static let minimumSize = CGSize(width: 970, height: 400)
 
     /// Called when the window closes, with the final edits, or `nil` if the user discarded them.
     var onClose: ((EditorDocument?) -> Void)?
@@ -16,11 +16,18 @@ final class EditorWindowController: NSObject, NSWindowDelegate {
     private let renderService = RenderService()
     private let exportService = ExportService()
     private let textCopier = TextCopier()
+    private let sensitiveDataHider = SensitiveDataHider()
     private var window: NSWindow?
     private var isDiscarded = false
+    /// The Hide Sensitive Data run in progress, so a second press doesn't start another.
+    private var hideTask: Task<Void, Never>?
+    /// Whether this is a new capture rather than one reopened from Recent Captures,
+    /// so "Hide sensitive data in new captures" runs once and never on reopening.
+    private var hidesSensitiveDataOnShow: Bool
 
-    init(screenshot: Screenshot, document: EditorDocument? = nil) {
+    init(screenshot: Screenshot, document: EditorDocument? = nil, preferences: UserDefaults = .standard) {
         self.model = EditorModel(screenshot: screenshot, document: document)
+        self.hidesSensitiveDataOnShow = document == nil && preferences.bool(forKey: SensitiveDataHider.hidesInNewCapturesKey)
     }
 
     /// Shows the editor centered on `screen` (or the main screen).
@@ -32,6 +39,33 @@ final class EditorWindowController: NSObject, NSWindowDelegate {
         window.makeKeyAndOrderFront(nil)
         // The shadow follows the rounded content's alpha; recompute once it's drawn.
         window.invalidateShadow()
+
+        // Starts after the window is up, so recognition never delays opening.
+        if hidesSensitiveDataOnShow {
+            hidesSensitiveDataOnShow = false
+            hideSensitiveData(isAutomatic: true)
+        }
+    }
+
+    /// Covers emails, phone numbers, card numbers and keys with pixelate areas, as one undo step.
+    ///
+    /// - Parameter isAutomatic: Run because of the setting rather than the button. Then the
+    ///   HUD only speaks up when something was hidden, so every capture isn't announced.
+    func hideSensitiveData(isAutomatic: Bool = false) {
+        guard hideTask == nil else { return }
+        hideTask = Task { [weak self, model, sensitiveDataHider] in
+            do {
+                let outcome = try await sensitiveDataHider.hideSensitiveData(in: model)
+                if !isAutomatic || outcome.hidden > 0 {
+                    ResultHUD.shared.show(SensitiveDataHider.message(for: outcome), systemImage: SensitiveDataHider.systemImage(for: outcome))
+                }
+            } catch is CancellationError {
+                // The editor closed mid-run: nothing to report.
+            } catch {
+                self?.presentError(error, title: "Couldn’t recognize text")
+            }
+            self?.hideTask = nil
+        }
     }
 
     /// User-initiated close: asks before discarding annotation changes.
@@ -101,6 +135,7 @@ final class EditorWindowController: NSObject, NSWindowDelegate {
     }
 
     func windowWillClose(_ notification: Notification) {
+        hideTask?.cancel()
         window?.delegate = nil
         window?.contentView = nil
         window = nil
@@ -180,7 +215,8 @@ final class EditorWindowController: NSObject, NSWindowDelegate {
             close: { [weak self] in self?.requestClose() },
             copy: { [weak self] in self?.copy() },
             save: { [weak self] in self?.save() },
-            copyText: { [weak self] in self?.copyText() }
+            copyText: { [weak self] in self?.copyText() },
+            hideSensitiveData: { [weak self] in self?.hideSensitiveData() }
         )
         let editor = NSHostingView(rootView: EditorView(model: model, actions: actions))
         editor.frame = background.bounds

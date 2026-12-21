@@ -511,6 +511,31 @@ final class EditorModel {
         change { $0.append(annotation) }
     }
 
+    /// Adds a pixelate area over each of `rects` as one undo step, for Hide Sensitive Data.
+    ///
+    /// Always pixelates, whatever `redactionStyle` is, because these are secrets. Skips rects
+    /// already inside a pixelate or blur area (or inside another of `rects`), so running it
+    /// again adds nothing. Returns how many areas were added.
+    @discardableResult
+    func hideAreas(_ rects: [CGRect]) -> Int {
+        var hidden = annotations.compactMap { annotation -> CGRect? in
+            if case .pixelate(let pixelate) = annotation { pixelate.rect.standardized } else { nil }
+        }
+        var added: [CGRect] = []
+        // Largest first, so a small rect inside a bigger new one is skipped rather than kept.
+        for rect in rects.map(\.standardized).sorted(by: { $0.width * $0.height > $1.width * $1.height }) {
+            // Half a point of slack absorbs rounding from earlier runs.
+            guard !rect.isEmpty, !hidden.contains(where: { $0.insetBy(dx: -0.5, dy: -0.5).contains(rect) }) else { continue }
+            added.append(rect)
+            hidden.append(rect)
+        }
+        guard !added.isEmpty else { return 0 }
+        change { annotations in
+            annotations.append(contentsOf: added.map { .pixelate(PixelateAnnotation(rect: $0, style: .pixelate)) })
+        }
+        return added.count
+    }
+
     func deleteSelection() {
         guard let id = selectedAnnotation?.id else { return }
         change { $0.removeAll { $0.id == id } }

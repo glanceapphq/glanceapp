@@ -21,6 +21,7 @@ struct SettingsView: View {
     @State private var launchAtLogin = LaunchAtLogin.isEnabled
     @State private var launchAtLoginNeedsApproval = LaunchAtLogin.requiresApproval
     @State private var launchAtLoginError: String?
+    @AppStorage(SensitiveDataHider.hidesInNewCapturesKey) private var hidesSensitiveDataInNewCaptures = false
 
     var body: some View {
         Form {
@@ -29,6 +30,11 @@ struct SettingsView: View {
                     .onChange(of: launchAtLogin) { _, enabled in
                         updateLaunchAtLogin(enabled)
                     }
+
+                Toggle(isOn: $hidesSensitiveDataInNewCaptures) {
+                    Text("Hide sensitive data in new captures")
+                    Text("Pixelates emails, phone numbers, card numbers and keys when the editor opens. Check before you post: detection can miss things.")
+                }
             } header: {
                 Text("General")
             } footer: {

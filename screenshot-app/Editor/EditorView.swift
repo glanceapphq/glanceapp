@@ -8,6 +8,7 @@ struct EditorActions {
     let copy: () -> Void
     let save: () -> Void
     var copyText: () -> Void = {}
+    var hideSensitiveData: () -> Void = {}
 }
 
 /// Root view of the editor window: toolbar, zoomable canvas and inspector.
@@ -143,6 +144,13 @@ struct EditorToolbar: View {
             .keyboardShortcut(unlessEditingText(KeyboardShortcut(.delete, modifiers: [])))
             .disabled(!model.hasSelection)
             .help("Delete Selected Annotation (⌫)")
+
+            Button(action: actions.hideSensitiveData) {
+                Image(systemName: "checkmark.shield")
+            }
+            .keyboardShortcut(unlessEditingText(KeyboardShortcut("h", modifiers: [.command, .shift])))
+            .help("Hide Sensitive Data: pixelate emails, phone numbers, card numbers and keys (⇧⌘H)")
+            .accessibilityLabel("Hide Sensitive Data")
 
             Spacer()
 
