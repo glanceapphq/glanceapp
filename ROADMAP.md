@@ -12,7 +12,7 @@ Have an idea or want to vote? 👍 an issue, or start a thread in [Discussions �
 
 ## Now
 
-_Picking the next item from the list below._
+- [ ] Copy text from anywhere on screen (OCR, on-device) — [#22](https://github.com/glanceapphq/glanceapp/issues/22)
 
 ## Next
 
@@ -20,7 +20,6 @@ _Picking the next item from the list below._
 - [ ] Drag the finished image out of the editor into any app — [#3](https://github.com/glanceapphq/glanceapp/issues/3)
 
 **Smarter**
-- [ ] Copy text from anywhere on screen (OCR, on-device) — [#22](https://github.com/glanceapphq/glanceapp/issues/22)
 - [ ] Automatically hide emails, API keys and card numbers (on-device) — [#23](https://github.com/glanceapphq/glanceapp/issues/23)
 - [ ] Pin a screenshot on top of all windows — [#24](https://github.com/glanceapphq/glanceapp/issues/24)
 - [ ] Style presets you can save and reuse, with an optional watermark — [#25](https://github.com/glanceapphq/glanceapp/issues/25)

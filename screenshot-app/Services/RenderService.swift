@@ -25,14 +25,7 @@ struct RenderedImage {
 /// native scale, so the output matches what's on screen pixel for pixel.
 struct RenderService {
     func render(_ model: EditorModel) throws -> RenderedImage {
-        // Exporting right after opening must not miss a background image still loading.
-        model.loadBackgroundImageNow()
-        let renderer = ImageRenderer(content: CompositionView(model: model))
-        renderer.scale = model.screenshot.scale
-        renderer.proposedSize = ProposedViewSize(model.canvasSize)
-
-        guard let image = renderer.cgImage else { throw RenderError.renderingFailed }
-
+        let image = try renderImage(model)
         let bitmap = NSBitmapImageRep(cgImage: image)
         // Point size sets the PNG's DPI, so Retina captures open at their on-screen size.
         bitmap.size = model.canvasSize
@@ -40,5 +33,17 @@ struct RenderService {
             throw RenderError.encodingFailed
         }
         return RenderedImage(pngData: png, tiffData: bitmap.tiffRepresentation)
+    }
+
+    /// The composition as a bitmap at `model.screenshot.scale` pixels per point.
+    func renderImage(_ model: EditorModel) throws -> CGImage {
+        // Exporting right after opening must not miss a background image still loading.
+        model.loadBackgroundImageNow()
+        let renderer = ImageRenderer(content: CompositionView(model: model))
+        renderer.scale = model.screenshot.scale
+        renderer.proposedSize = ProposedViewSize(model.canvasSize)
+
+        guard let image = renderer.cgImage else { throw RenderError.renderingFailed }
+        return image
     }
 }

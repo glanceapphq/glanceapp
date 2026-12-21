@@ -7,11 +7,15 @@ import OSLog
 /// opens each result in its own editor window. Captures are recorded in `history`
 /// and can be reopened from it. Existing images (files, clipboard) take the same path
 /// once loaded, so they behave exactly like captures.
+///
+/// Capture Text uses the same selection, but copies the text in the result instead:
+/// no editor, and nothing added to `history`.
 final class CaptureCoordinator {
     private let permissions: PermissionService
     private let history: CaptureHistory
     private let captureService = CaptureService()
     private let importService = ImageImportService()
+    private let textCopier = TextCopier()
     private let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "screenshot-app", category: "Capture")
 
     private var selection: SelectionOverlayController?
@@ -19,41 +23,28 @@ final class CaptureCoordinator {
     private var editors: [UUID: EditorWindowController] = [:]
     /// Guards against overlapping captures (e.g. a hot key pressed during selection).
     private var isBusy = false
+    /// What the current capture is for.
+    private var destination = CaptureDestination.editor
 
     init(permissions: PermissionService, history: CaptureHistory) {
         self.permissions = permissions
         self.history = history
     }
 
-    /// Lets the user pick an area or a window on any screen.
+    /// Lets the user pick an area or a window on any screen, and opens it in an editor.
     func captureArea() {
-        let screens = NSScreen.screens
-        guard !isBusy, permissions.ensureScreenRecordingAccess(), !screens.isEmpty else { return }
-        isBusy = true
+        select(for: .editor)
+    }
 
-        // Snapshot the window lists before the overlays appear, so they aren't in the lists.
-        let windows = screens.map { captureService.selectableWindows(on: $0) }
-        Task {
-            do {
-                // Freeze every screen first: the overlays show these images and areas are cut out of them.
-                // Start all captures before awaiting any, so they run side by side.
-                let captures = screens.map { screen in
-                    Task { try await self.captureService.captureScreen(screen) }
-                }
-                var targets: [SelectionScreen] = []
-                for (index, screen) in screens.enumerated() {
-                    targets.append(SelectionScreen(screen: screen, frozenScreen: try await captures[index].value, windows: windows[index]))
-                }
-                beginSelection(on: targets)
-            } catch {
-                fail(with: error)
-            }
-        }
+    /// Lets the user pick an area or a window like `captureArea()`, and copies the text in it.
+    func captureText() {
+        select(for: .text)
     }
 
     func captureFullScreen() {
         guard !isBusy, permissions.ensureScreenRecordingAccess(), let screen = NSScreen.underMouse else { return }
         isBusy = true
+        destination = .editor
 
         Task {
             await perform(on: screen) { try await self.captureService.captureScreen(screen) }
@@ -101,6 +92,33 @@ final class CaptureCoordinator {
 
     // MARK: - Private
 
+    /// Freezes every screen and lets the user pick an area or a window, for `destination`.
+    private func select(for destination: CaptureDestination) {
+        let screens = NSScreen.screens
+        guard !isBusy, permissions.ensureScreenRecordingAccess(), !screens.isEmpty else { return }
+        isBusy = true
+        self.destination = destination
+
+        // Snapshot the window lists before the overlays appear, so they aren't in the lists.
+        let windows = screens.map { captureService.selectableWindows(on: $0) }
+        Task {
+            do {
+                // Freeze every screen first: the overlays show these images and areas are cut out of them.
+                // Start all captures before awaiting any, so they run side by side.
+                let captures = screens.map { screen in
+                    Task { try await self.captureService.captureScreen(screen) }
+                }
+                var targets: [SelectionScreen] = []
+                for (index, screen) in screens.enumerated() {
+                    targets.append(SelectionScreen(screen: screen, frozenScreen: try await captures[index].value, windows: windows[index]))
+                }
+                beginSelection(on: targets)
+            } catch {
+                fail(with: error)
+            }
+        }
+    }
+
     private func openImage(_ load: () throws -> Screenshot) {
         guard !isBusy else { return }
         do {
@@ -140,15 +158,30 @@ final class CaptureCoordinator {
         }
     }
 
-    /// Runs `capture` and opens the result in an editor on `screen`.
+    /// Runs `capture`, then opens the result in an editor on `screen` or copies its text.
     private func perform(on screen: NSScreen, _ capture: () async throws -> Screenshot) async {
+        let screenshot: Screenshot
         do {
-            let screenshot = try await capture()
+            screenshot = try await capture()
             logger.info("Captured \(screenshot.image.width)×\(screenshot.image.height) px")
-            endCapture()
-            open(screenshot, on: screen)
         } catch {
             fail(with: error)
+            return
+        }
+
+        let destination = destination
+        // Close the overlay first: recognition takes a moment, and the HUD belongs on the live screen.
+        endCapture()
+        switch destination {
+        case .editor:
+            open(screenshot, on: screen)
+        case .text:
+            do {
+                try await textCopier.copyText(in: screenshot.image, scale: screenshot.scale)
+            } catch {
+                logger.error("Text recognition failed: \(error.localizedDescription)")
+                presentError(error, title: "Couldn’t recognize text")
+            }
         }
     }
 
@@ -184,4 +217,12 @@ final class CaptureCoordinator {
         NSApp.activate()
         alert.runModal()
     }
+}
+
+/// What a capture is for.
+private enum CaptureDestination {
+    /// Open it in an editor and add it to Recent Captures.
+    case editor
+    /// Copy the text in it; nothing is kept.
+    case text
 }

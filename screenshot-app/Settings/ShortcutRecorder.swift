@@ -6,7 +6,8 @@ import SwiftUI
 ///
 /// While recording, every key press is captured (and swallowed); Esc cancels.
 struct ShortcutRecorder: View {
-    let hotKey: HotKey
+    /// The current shortcut, or `nil` if there is none.
+    let hotKey: HotKey?
     /// Called when recording starts or stops, so global hot keys can be paused meanwhile.
     let onRecordingChange: (Bool) -> Void
     /// Called with the recorded shortcut; returns an error message if it can't be used.
@@ -19,9 +20,9 @@ struct ShortcutRecorder: View {
     var body: some View {
         VStack(alignment: .trailing, spacing: 4) {
             Button(action: toggleRecording) {
-                Text(isRecording ? "Type shortcut…" : hotKey.displayString)
-                    .monospaced(!isRecording)
-                    .foregroundStyle(isRecording ? .secondary : .primary)
+                Text(isRecording ? "Type shortcut…" : hotKey?.displayString ?? "None")
+                    .monospaced(!isRecording && hotKey != nil)
+                    .foregroundStyle(isRecording || hotKey == nil ? .secondary : .primary)
                     .frame(minWidth: 110)
             }
             .buttonStyle(.bordered)

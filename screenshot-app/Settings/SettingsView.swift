@@ -4,6 +4,8 @@ import SwiftUI
 struct ShortcutActions {
     /// Saves a shortcut (`nil` restores the default); returns an error message if it can't be used.
     let change: (HotKey?, CaptureMode) -> String?
+    /// Removes a shortcut, so the mode is only available from the menu.
+    let clear: (CaptureMode) -> Void
     /// Called when shortcut recording starts or stops.
     let setRecording: (Bool) -> Void
 }
@@ -96,7 +98,7 @@ struct SettingsView: View {
 
             Section {
                 ForEach(CaptureMode.allCases) { mode in
-                    let hotKey = appState.hotKeys[mode] ?? mode.defaultHotKey
+                    let hotKey = appState.hotKeys[mode]
 
                     LabeledContent(mode.title) {
                         HStack(alignment: .firstTextBaseline, spacing: 6) {
@@ -111,6 +113,15 @@ struct SettingsView: View {
                                 onRecordingChange: shortcutActions.setRecording,
                                 onRecord: { shortcutActions.change($0, mode) }
                             )
+
+                            Button {
+                                shortcutActions.clear(mode)
+                            } label: {
+                                Image(systemName: "xmark.circle")
+                            }
+                            .buttonStyle(.borderless)
+                            .disabled(hotKey == nil)
+                            .help("Clear Shortcut")
 
                             Button {
                                 _ = shortcutActions.change(nil, mode)
@@ -173,6 +184,6 @@ struct SettingsView: View {
     SettingsView(
         appState: AppState(),
         permissions: PermissionService(),
-        shortcutActions: ShortcutActions(change: { _, _ in nil }, setRecording: { _ in })
+        shortcutActions: ShortcutActions(change: { _, _ in nil }, clear: { _ in }, setRecording: { _ in })
     )
 }
