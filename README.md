@@ -109,7 +109,7 @@
 **Paste it anywhere in a second.**
 
 - **Copy (⌘C)** — puts the finished image on the clipboard (PNG + TIFF, so it pastes into every app).
-- **Copy Text (⌥⌘C)** — copies the text in the image as plain text, as you see it: text you pixelated or blurred stays hidden. The editor stays open.
+- **Copy Text (⌥⌘C)** — the button next to Copy; copies the text in the image as plain text, as you see it: text you pixelated or blurred stays hidden. The editor stays open.
 - **Save (⌘S)** — writes a PNG to the folder you choose (Glance asks on the first save; change it in Settings), named like macOS does (`Screenshot 2026-11-07 at 15.04.32.png`). Existing files are never overwritten.
 - **Retina-sharp** — exports at the full resolution of your display, with correct DPI so images open at their on-screen size.
 - **Transparent PNGs** — choose the "None" background to keep transparency, shadow included.

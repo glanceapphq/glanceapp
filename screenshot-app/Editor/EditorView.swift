@@ -177,12 +177,11 @@ struct EditorToolbar: View {
             Divider().frame(height: 20)
 
             HStack(spacing: 8) {
-                Button(action: actions.copyText) {
-                    Image(systemName: "text.viewfinder")
-                }
-                .keyboardShortcut(unlessEditingText(KeyboardShortcut("c", modifiers: [.command, .option])))
-                .help("Copy Text (⌥⌘C)")
-                .accessibilityLabel("Copy Text")
+                // Labelled like Copy and Save: an icon alone was easy to miss.
+                Button("Copy Text", action: actions.copyText)
+                    .buttonStyle(.bordered)
+                    .keyboardShortcut(unlessEditingText(KeyboardShortcut("c", modifiers: [.command, .option])))
+                    .help("Copy the text in the image (⌥⌘C)")
 
                 Button("Copy", action: actions.copy)
                     .buttonStyle(.bordered)

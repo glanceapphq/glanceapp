@@ -7,7 +7,7 @@ import SwiftUI
 /// model are released and `onClose` lets the owner drop its reference.
 final class EditorWindowController: NSObject, NSWindowDelegate {
     /// Smallest window size; the toolbar must fit in this width (see `EditorToolbarTests`).
-    static let minimumSize = CGSize(width: 890, height: 400)
+    static let minimumSize = CGSize(width: 950, height: 400)
 
     /// Called when the window closes, with the final edits, or `nil` if the user discarded them.
     var onClose: ((EditorDocument?) -> Void)?
@@ -195,7 +195,7 @@ final class EditorWindowController: NSObject, NSWindowDelegate {
         let canvas = model.canvasSize
         let margin: CGFloat = 40
 
-        let width = min(max(canvas.width + EditorView.inspectorWidth + margin, 900), visible.width * 0.85)
+        let width = min(max(canvas.width + EditorView.inspectorWidth + margin, Self.minimumSize.width), visible.width * 0.85)
         let height = min(max(canvas.height + EditorView.toolbarHeight + margin, 480), visible.height * 0.85)
 
         return CGRect(
