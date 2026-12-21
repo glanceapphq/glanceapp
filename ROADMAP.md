@@ -12,7 +12,7 @@ Have an idea or want to vote? 👍 an issue, or start a thread in [Discussions �
 
 ## Now
 
-- [ ] Copy text from anywhere on screen (OCR, on-device) — [#22](https://github.com/glanceapphq/glanceapp/issues/22)
+_Picking the next item from the list below._
 
 ## Next
 
@@ -39,6 +39,7 @@ Have an idea or want to vote? 👍 an issue, or start a thread in [Discussions �
 
 ## Shipped
 
+- **1.11** — Capture Text: select any area and its text lands on the clipboard, recognized on your Mac
 - **1.10** — Freehand pen: draw a squiggle, a rough circle or a check mark, smoothed into clean curves with sharp corners kept
 - **1.9** — Blur as an alternative to pixelation: a smooth look for faces and backgrounds, with Pixelate still the safe default
 - **1.8** — Ellipse and line tools: circle what matters, underline or connect things without an arrowhead
