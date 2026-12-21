@@ -45,4 +45,27 @@ final class HotKeyTests: XCTestCase {
         XCTAssertEqual(HotKeySettings.hotKey(for: .area, in: store), CaptureMode.area.defaultHotKey)
         XCTAssertNil(store.dictionary(forKey: "hotKey.\(CaptureMode.area.rawValue)"), "the default isn't stored")
     }
+
+    func testTextModeHasItsOwnDefaultAndStorage() {
+        let store = makeIsolatedDefaults()
+        XCTAssertEqual(HotKeySettings.hotKey(for: .text, in: store)?.displayString, "⇧⌘8")
+        XCTAssertEqual(Set(CaptureMode.allCases.map(\.defaultHotKey.displayString)).count, CaptureMode.allCases.count, "defaults don't collide")
+
+        let custom = HotKey(event: keyDown(kVK_ANSI_T, "t", [.command, .option]))
+        HotKeySettings.setHotKey(custom, for: .text, in: store)
+        XCTAssertEqual(HotKeySettings.hotKey(for: .text, in: store), custom)
+        XCTAssertEqual(HotKeySettings.hotKey(for: .area, in: store), CaptureMode.area.defaultHotKey, "other modes are untouched")
+        XCTAssertNotNil(store.dictionary(forKey: "hotKey.3"))
+    }
+
+    func testClearingAShortcut() {
+        let store = makeIsolatedDefaults()
+        HotKeySettings.clearHotKey(for: .text, in: store)
+        XCTAssertNil(HotKeySettings.hotKey(for: .text, in: store))
+        XCTAssertEqual(HotKeySettings.hotKey(for: .fullScreen, in: store), CaptureMode.fullScreen.defaultHotKey)
+
+        // Restoring the default brings it back.
+        HotKeySettings.setHotKey(nil, for: .text, in: store)
+        XCTAssertEqual(HotKeySettings.hotKey(for: .text, in: store), CaptureMode.text.defaultHotKey)
+    }
 }

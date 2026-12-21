@@ -7,7 +7,7 @@ import SwiftUI
 /// model are released and `onClose` lets the owner drop its reference.
 final class EditorWindowController: NSObject, NSWindowDelegate {
     /// Smallest window size; the toolbar must fit in this width (see `EditorToolbarTests`).
-    static let minimumSize = CGSize(width: 860, height: 400)
+    static let minimumSize = CGSize(width: 890, height: 400)
 
     /// Called when the window closes, with the final edits, or `nil` if the user discarded them.
     var onClose: ((EditorDocument?) -> Void)?
@@ -15,6 +15,7 @@ final class EditorWindowController: NSObject, NSWindowDelegate {
     private let model: EditorModel
     private let renderService = RenderService()
     private let exportService = ExportService()
+    private let textCopier = TextCopier()
     private var window: NSWindow?
     private var isDiscarded = false
 
@@ -61,6 +62,29 @@ final class EditorWindowController: NSObject, NSWindowDelegate {
     /// Copies the rendered composition to the clipboard and closes the editor.
     func copy() {
         export { image in exportService.copyToPasteboard(image) }
+    }
+
+    /// Copies the text in the composition as plain text. The editor stays open.
+    ///
+    /// Reads the composition rather than the original screenshot, so text that was
+    /// pixelated or blurred stays hidden, and what's copied matches what's shown.
+    func copyText() {
+        window?.makeFirstResponder(nil)
+        let image: CGImage
+        do {
+            image = try renderService.renderImage(model)
+        } catch {
+            presentError(error)
+            return
+        }
+        let scale = model.screenshot.scale
+        Task {
+            do {
+                try await textCopier.copyText(in: image, scale: scale)
+            } catch {
+                presentError(error, title: "Couldn’t recognize text")
+            }
+        }
     }
 
     /// Saves the rendered composition as PNG and closes the editor.
@@ -114,9 +138,9 @@ final class EditorWindowController: NSObject, NSWindowDelegate {
         }
     }
 
-    private func presentError(_ error: Error) {
+    private func presentError(_ error: Error, title: String = "Export Failed") {
         let alert = NSAlert(error: error)
-        alert.messageText = "Export Failed"
+        alert.messageText = title
         alert.informativeText = error.localizedDescription
         if let window {
             alert.beginSheetModal(for: window)
@@ -155,7 +179,8 @@ final class EditorWindowController: NSObject, NSWindowDelegate {
         let actions = EditorActions(
             close: { [weak self] in self?.requestClose() },
             copy: { [weak self] in self?.copy() },
-            save: { [weak self] in self?.save() }
+            save: { [weak self] in self?.save() },
+            copyText: { [weak self] in self?.copyText() }
         )
         let editor = NSHostingView(rootView: EditorView(model: model, actions: actions))
         editor.frame = background.bounds

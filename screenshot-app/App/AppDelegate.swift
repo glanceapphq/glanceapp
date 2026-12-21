@@ -11,6 +11,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         permissions: permissions,
         shortcutActions: ShortcutActions(
             change: { [weak self] hotKey, mode in self?.changeHotKey(hotKey, for: mode) },
+            clear: { [weak self] mode in self?.clearHotKey(for: mode) },
             setRecording: { [weak self] isRecording in self?.setHotKeysSuspended(isRecording) }
         )
     )
@@ -57,7 +58,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         for mode in CaptureMode.allCases {
             let hotKey = HotKeySettings.hotKey(for: mode)
             appState.hotKeys[mode] = hotKey
-            appState.unavailableHotKeys[mode] = hotKeys.register(hotKey, id: mode.rawValue) ? nil : true
+            if let hotKey {
+                appState.unavailableHotKeys[mode] = hotKeys.register(hotKey, id: mode.rawValue) ? nil : true
+            } else {
+                hotKeys.unregister(id: mode.rawValue)
+                appState.unavailableHotKeys[mode] = nil
+            }
         }
         statusBar?.updateHotKeys(appState.hotKeys)
     }
@@ -75,6 +81,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return nil
     }
 
+    private func clearHotKey(for mode: CaptureMode) {
+        HotKeySettings.clearHotKey(for: mode)
+        applyHotKeys()
+    }
+
     /// Pauses global hot keys while a new shortcut is being recorded, so pressing an
     /// existing one records it instead of starting a capture.
     private func setHotKeysSuspended(_ suspended: Bool) {
@@ -89,6 +100,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         switch mode {
         case .area: captureCoordinator.captureArea()
         case .fullScreen: captureCoordinator.captureFullScreen()
+        case .text: captureCoordinator.captureText()
         }
         appState.hasScreenRecordingPermission = permissions.hasScreenRecordingAccess
     }

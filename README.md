@@ -18,6 +18,7 @@
 - 🔍 **Pixel-perfect selection** — magnifier loupe, crosshair and snapping to window edges
 - 🎨 **Presentation-ready in one step** — gradient, custom-colour or image backgrounds, aspect ratio presets for social posts, macOS window frames, padding, rounded corners and a soft shadow
 - ✏️ **Markup tools** — arrows, lines, boxes, circles, a freehand pen, a highlighter, text, numbered steps, pixelation or blur for sensitive data, and a spotlight to dim everything else
+- 🔤 **Copy text from anywhere** — select any area and its text lands on the clipboard, recognized on your Mac
 - 📋 **Copy or save** — Retina-resolution PNG to the clipboard or a folder you choose
 - 🕘 **Recent captures** — reopen any of your last 10 screenshots, annotations included
 - 🔒 **Private by design** — no accounts, no cloud, no network access
@@ -28,11 +29,12 @@
 
 ### Capture anything
 
-**Area, window or full screen — one shortcut each.**
+**Area, window, full screen or just the text — one shortcut each.**
 
 - **Area capture (⇧⌘1)** — drag to select any region, on any of your displays.
 - **Window capture (⇧⌘1, then click)** — hover a window to highlight it, click to capture it. The window is captured *on its own*: even parts hidden behind other windows are included, corners stay transparent, and there's no desktop clutter behind it.
 - **Full-screen capture (⇧⌘2)** — the whole display under your pointer, in one keystroke.
+- **Capture Text (⇧⌘8)** — select an area (or click a window) exactly like an area capture, and the text in it is copied to the clipboard as plain text. Works on text you can't select: error dialogs, videos, images, slides. Line breaks follow the layout, the language is detected automatically, and a small message by the pointer confirms "Copied 3 lines" or "No text found" (VoiceOver reads it too). No editor opens and nothing is added to Recent Captures. Recognition runs entirely on your Mac.
 - **Multiple displays** — every display is frozen and selectable at once; the editor opens on the display you captured.
 - **Works from anywhere** — it lives in the menu bar, with no Dock icon and no windows in your way.
 
@@ -107,6 +109,7 @@
 **Paste it anywhere in a second.**
 
 - **Copy (⌘C)** — puts the finished image on the clipboard (PNG + TIFF, so it pastes into every app).
+- **Copy Text (⌥⌘C)** — copies the text in the image as plain text, as you see it: text you pixelated or blurred stays hidden. The editor stays open.
 - **Save (⌘S)** — writes a PNG to the folder you choose (Glance asks on the first save; change it in Settings), named like macOS does (`Screenshot 2026-11-07 at 15.04.32.png`). Existing files are never overwritten.
 - **Retina-sharp** — exports at the full resolution of your display, with correct DPI so images open at their on-screen size.
 - **Transparent PNGs** — choose the "None" background to keep transparency, shadow included.
@@ -120,7 +123,7 @@
 ### Fits into your Mac
 
 - **Menu bar app** — out of sight until you need it.
-- **Custom shortcuts** — record your own global shortcuts for each capture mode in Settings.
+- **Custom shortcuts** — record your own global shortcuts for each capture mode in Settings, or clear the ones you don't need.
 - **Open at login** — one toggle.
 - **Floating editor** — stays above other windows; open several at once.
 - **Forgiving** — Esc only deselects; closing an editor with annotations asks before discarding your work.
@@ -128,7 +131,7 @@
 ### Private and fast
 
 - **No network access at all** — no accounts, no uploads, no analytics.
-- **Native Swift** — built with ScreenCaptureKit, SwiftUI and AppKit. No Electron, no web views.
+- **Native Swift** — built with ScreenCaptureKit, Vision, SwiftUI and AppKit. No Electron, no web views.
 - **Light on resources** — no background processes besides the menu bar icon.
 
 ---
@@ -141,8 +144,9 @@
 |---|---|
 | ⇧⌘1 | Capture area (click instead of dragging to capture a window) |
 | ⇧⌘2 | Capture full screen |
+| ⇧⌘8 | Capture text: copy the text in an area (click to use a window) |
 
-Both can be changed in **Settings → Shortcuts**.
+All of them can be changed or cleared in **Settings → Shortcuts**.
 
 ### In the menu bar menu
 
@@ -171,6 +175,7 @@ Both can be changed in **Settings → Shortcuts**.
 | ⌫ | Delete selected annotation |
 | ⌘Z / ⇧⌘Z | Undo / Redo |
 | ⌘C | Copy to clipboard and close |
+| ⌥⌘C | Copy the text in the image |
 | ⌘S | Save PNG and close |
 | ⌘+ / ⌘− / ⌘0 / ⌘1 | Zoom in / out / fit / actual size |
 | Esc | Deselect |
@@ -211,7 +216,7 @@ Glance works entirely offline. Screenshots exist only in memory (including Recen
 
 ## For developers
 
-**Stack:** Swift 6 (strict concurrency), SwiftUI + AppKit, ScreenCaptureKit, Core Graphics, Carbon hot keys, `SMAppService`.
+**Stack:** Swift 6 (strict concurrency), SwiftUI + AppKit, ScreenCaptureKit, Vision (on-device text recognition), Core Graphics, Carbon hot keys, `SMAppService`.
 
 ```
 screenshot-app/
@@ -226,7 +231,7 @@ screenshot-app/
 GlanceTests/     XCTest unit tests (⌘U)
 ```
 
-**Tests:** press **⌘U** in Xcode or run `xcodebuild test -scheme screenshot-app -destination 'platform=macOS'`. They cover annotation editing and resizing, undo, text editing, selection snapping and cropping, canvas layout per aspect ratio, rendering, ellipses, lines and pen strokes (smoothing, simplification, hit testing, resizing), highlights, pixelation, blur and spotlights, the toolbar fitting the smallest window, opening images (DPI, orientation, clipboard), hot keys, preferences and capture history. Tests run inside the app as their host, which skips the menu bar item and global hot keys, and use throwaway defaults suites, so they never touch your settings.
+**Tests:** press **⌘U** in Xcode or run `xcodebuild test -scheme screenshot-app -destination 'platform=macOS'`. They cover annotation editing and resizing, undo, text editing, selection snapping and cropping, canvas layout per aspect ratio, rendering, ellipses, lines and pen strokes (smoothing, simplification, hit testing, resizing), highlights, pixelation, blur and spotlights, the toolbar fitting the smallest window, opening images (DPI, orientation, clipboard), text recognition (coordinates, line order, on-device OCR), hot keys, preferences and capture history. Tests run inside the app as their host, which skips the menu bar item and global hot keys, and use throwaway defaults suites, so they never touch your settings.
 
 Design notes:
 
@@ -235,6 +240,7 @@ Design notes:
 - **Layers, bottom to top:** screenshot → pixelation → blur → spotlight dimming → highlights → other annotations. Clicks select in the same order (`Annotation.drawingLayer`), so whatever is drawn on top is what you click, whatever order things were added in. Highlights are separate views with `.multiply` blending (`HighlightLayer`), since blend modes inside the annotations' `Canvas` don't mix with the image below.
 - **Canvas input is handled in AppKit** (`CanvasInputView`), because SwiftUI gestures report wrong locations inside a magnified `NSScrollView`.
 - **Global hot keys use Carbon `RegisterEventHotKey`**: no Accessibility permission needed, and the key press isn't leaked to the frontmost app.
+- **Text recognition** (`TextRecognitionService`) returns each line with its box in screenshot points, for features beyond copying (auto-redaction, code from a screenshot). Vision's boxes are normalized with a bottom-left origin; convert them only through `TextRecognitionService.screenshotRect(fromNormalized:in:)`. The editor's Copy Text reads the rendered composition, not the original, so pixelated text stays hidden.
 
 ### Releasing a DMG
 

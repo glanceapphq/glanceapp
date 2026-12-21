@@ -7,6 +7,7 @@ struct EditorActions {
     let close: () -> Void
     let copy: () -> Void
     let save: () -> Void
+    var copyText: () -> Void = {}
 }
 
 /// Root view of the editor window: toolbar, zoomable canvas and inspector.
@@ -176,6 +177,13 @@ struct EditorToolbar: View {
             Divider().frame(height: 20)
 
             HStack(spacing: 8) {
+                Button(action: actions.copyText) {
+                    Image(systemName: "text.viewfinder")
+                }
+                .keyboardShortcut(unlessEditingText(KeyboardShortcut("c", modifiers: [.command, .option])))
+                .help("Copy Text (⌥⌘C)")
+                .accessibilityLabel("Copy Text")
+
                 Button("Copy", action: actions.copy)
                     .buttonStyle(.bordered)
                     .keyboardShortcut(unlessEditingText(KeyboardShortcut("c", modifiers: .command)))
