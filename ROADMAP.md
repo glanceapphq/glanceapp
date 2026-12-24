@@ -12,7 +12,7 @@ Have an idea or want to vote? 👍 an issue, or start a thread in [Discussions �
 
 ## Now
 
-- [ ] Automatically hide emails, API keys and card numbers (on-device) — [#23](https://github.com/glanceapphq/glanceapp/issues/23)
+_Picking the next item from the list below._
 
 ## Next
 
@@ -38,6 +38,7 @@ Have an idea or want to vote? 👍 an issue, or start a thread in [Discussions �
 
 ## Shipped
 
+- **1.12** — Hide Sensitive Data: emails, phone numbers, card numbers and API keys found on your Mac and pixelated in one click
 - **1.11** — Capture Text: select any area and its text lands on the clipboard, recognized on your Mac
 - **1.10** — Freehand pen: draw a squiggle, a rough circle or a check mark, smoothed into clean curves with sharp corners kept
 - **1.9** — Blur as an alternative to pixelation: a smooth look for faces and backgrounds, with Pixelate still the safe default

@@ -60,6 +60,7 @@ MARK IT UP
 • Move, resize, recolour and edit annotations after drawing
 • Full undo and redo
 • Real pixelation that makes sensitive text genuinely unreadable, or a smooth blur for a cleaner look
+• Hide Sensitive Data: one click finds emails, phone numbers, card numbers and API keys and pixelates them. Recognized on your Mac
 
 SHARE IT
 • Copy to the clipboard, or save a Retina-sharp PNG to any folder you choose
@@ -77,9 +78,9 @@ Words already in the name and subtitle are indexed on their own, so they aren't 
 
 screen capture,markup,annotate,snip,snipping,screen grab,arrow,highlight,pixelate,blur,clipboard
 
-## What's New (1.11)
+## What's New (1.12)
 
-Capture Text. Press Shift-Command-8 (or choose Capture Text in the menu), select an area, and the text in it is copied to the clipboard as plain text: error dialogs, videos, images, slides, apps that block copying. Line breaks follow the layout, the language is detected automatically, and a small message by the pointer confirms how many lines were copied. Recognition happens entirely on your Mac. In the editor, Copy Text (Option-Command-C) copies the text from your screenshot as you see it, so anything you pixelated stays hidden. Shortcuts can now also be cleared in Settings.
+Hide Sensitive Data. Click the shield in the editor toolbar (or press Shift-Command-H) and Glance finds email addresses, phone numbers, payment card numbers and API keys or tokens in your screenshot and pixelates each one, covering just the item, not the whole line. Each area can be moved, resized or deleted like any other, and one Undo removes them all. Turn on "Hide sensitive data in new captures" in Settings to have it run automatically. Text is recognized entirely on your Mac. Detection helps, but always check before you post.
 
 ## App Review Information
 
@@ -95,7 +96,8 @@ To test:
 3. Drag to select an area, or click a window to capture it. The editor opens.
 4. Use the toolbar to add arrows, text and other annotations, then click Copy or Save.
 5. To copy text from the screen, choose "Capture Text" (or press Shift-Command-8) and select an area with text. The text is copied to the clipboard and a short confirmation appears; no editor opens. Text is recognized on-device with Apple's Vision framework.
-6. To edit an existing image, choose "Open Image…" in the menu and pick any PNG or JPEG, or drop an image file on the menu bar icon. Files are only read when the user picks or drops them.
+6. To hide sensitive data, open a screenshot that shows an email address or a card number in the editor and click the shield button in the toolbar (or press Shift-Command-H). Each item is covered with a pixelated area. This also uses on-device Vision text recognition; nothing is sent anywhere.
+7. To edit an existing image, choose "Open Image…" in the menu and pick any PNG or JPEG, or drop an image file on the menu bar icon. Files are only read when the user picks or drops them.
 
 Screen Recording is used only to capture the screen when the user asks for a screenshot. The app has no network access and collects no data.
 
