@@ -18,6 +18,7 @@
 - 🔍 **Pixel-perfect selection** — magnifier loupe, crosshair and snapping to window edges
 - 🎨 **Presentation-ready in one step** — gradient, custom-colour or image backgrounds, aspect ratio presets for social posts, macOS window frames, padding, rounded corners and a soft shadow
 - ✏️ **Markup tools** — arrows, lines, boxes, circles, a freehand pen, a highlighter, text, numbered steps, pixelation or blur for sensitive data, and a spotlight to dim everything else
+- 🛡️ **Hide sensitive data in one click** — emails, phone numbers, card numbers and API keys found on your Mac and pixelated
 - 🔤 **Copy text from anywhere** — select any area and its text lands on the clipboard, recognized on your Mac
 - 📋 **Copy or save** — Retina-resolution PNG to the clipboard or a folder you choose
 - 🕘 **Recent captures** — reopen any of your last 10 screenshots, annotations included
@@ -97,6 +98,7 @@
 - **Full undo/redo** (⌘Z / ⇧⌘Z) for every change: adding, moving, resizing, editing, recolouring, deleting.
 - **Real pixelation** — each block is the *average* of the pixels beneath it, so text becomes genuinely unreadable instead of flickering through.
 - **Or a smooth blur** — nicer for faces and backgrounds on a clean UI, with no dark edges. For passwords and keys, Pixelate is the safer choice.
+- **Hide Sensitive Data (⇧⌘H)** — the shield button finds email addresses, phone numbers, payment card numbers (valid checksum only) and API keys or tokens (`sk-…`, `ghp_…`, `github_pat_…`, `xox…`, `AKIA…`, `AIza…`, JWTs and long random-looking strings) and covers each one with a tight Pixelate area. Text is recognized on your Mac, nothing leaves it. A message tells you how many items were hidden; the areas are regular pixelate areas you can move, resize or delete, one **⌘Z** removes them all, and running it again skips what's already hidden. Turn on **Settings → General → Hide sensitive data in new captures** to run it whenever a new capture opens. *Detection helps but isn't a guarantee — always check before you post.*
 
 ### Zoom in on the details
 
@@ -125,6 +127,7 @@
 - **Menu bar app** — out of sight until you need it.
 - **Custom shortcuts** — record your own global shortcuts for each capture mode in Settings, or clear the ones you don't need.
 - **Open at login** — one toggle.
+- **Hide sensitive data automatically** — optional, off by default: new captures open with emails, card numbers and keys already pixelated.
 - **Floating editor** — stays above other windows; open several at once.
 - **Forgiving** — Esc only deselects; closing an editor with annotations asks before discarding your work.
 
@@ -176,6 +179,7 @@ All of them can be changed or cleared in **Settings → Shortcuts**.
 | ⌘Z / ⇧⌘Z | Undo / Redo |
 | ⌘C | Copy to clipboard and close |
 | ⌥⌘C | Copy the text in the image |
+| ⇧⌘H | Hide sensitive data |
 | ⌘S | Save PNG and close |
 | ⌘+ / ⌘− / ⌘0 / ⌘1 | Zoom in / out / fit / actual size |
 | Esc | Deselect |
@@ -241,6 +245,7 @@ Design notes:
 - **Canvas input is handled in AppKit** (`CanvasInputView`), because SwiftUI gestures report wrong locations inside a magnified `NSScrollView`.
 - **Global hot keys use Carbon `RegisterEventHotKey`**: no Accessibility permission needed, and the key press isn't leaked to the frontmost app.
 - **Text recognition** (`TextRecognitionService`) returns each line with its box in screenshot points, for features beyond copying (auto-redaction, code from a screenshot). Vision's boxes are normalized with a bottom-left origin; convert them only through `TextRecognitionService.screenshotRect(fromNormalized:in:)`. The editor's Copy Text reads the rendered composition, not the original, so pixelated text stays hidden.
+- **Hide Sensitive Data** splits into a pure `SensitiveDataDetector` (string → match ranges; regexes, `NSDataDetector`, Luhn and an entropy check, no Vision, fully unit-tested) and `SensitiveDataHider`, which maps each match to a box through `RecognizedLine.bounds(of:)` (Vision's per-substring box, so only the match is hidden) and adds the areas with `EditorModel.hideAreas(_:)` as one undo step. It reads the original screenshot with language correction off, so keys and addresses aren't "corrected".
 
 ### Releasing a DMG
 
