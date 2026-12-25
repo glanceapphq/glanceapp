@@ -199,7 +199,7 @@ struct EditorToolbar: View {
                 Button("Save", action: actions.save)
                     .buttonStyle(.borderedProminent)
                     .keyboardShortcut("s", modifiers: .command)
-                    .help("Save as PNG to \(SaveFolder().title) (⌘S)")
+                    .help(Self.saveHelp(folderTitle: SaveFolder().title))
             }
             .controlSize(.small)
         }
@@ -216,6 +216,12 @@ struct EditorToolbar: View {
 }
 
 extension EditorToolbar {
+    /// Tooltip of the Save button; names the save folder once one is chosen.
+    static func saveHelp(folderTitle: String?) -> String {
+        guard let folderTitle else { return "Save as PNG (⌘S)" }
+        return "Save as PNG to \(folderTitle) (⌘S)"
+    }
+
     /// Disables shortcuts that would steal keys from a text field while typing:
     /// the inline text on the canvas or a field in the inspector.
     func unlessEditingText(_ shortcut: KeyboardShortcut) -> KeyboardShortcut? {
