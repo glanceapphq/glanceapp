@@ -23,8 +23,8 @@ _Picking the next item from the list below._
 - [ ] Pin a screenshot on top of all windows — [#24](https://github.com/glanceapphq/glanceapp/issues/24)
 
 **For developers**
-- [ ] Code snippets: paste code, get a beautiful image with syntax highlighting, themes and a window frame
-- [ ] Turn code from any screenshot into a clean snippet (on-device OCR)
+- [ ] Code snippets: paste code, get a beautiful image with syntax highlighting, themes and a window frame — [#33](https://github.com/glanceapphq/glanceapp/issues/33)
+- [ ] Turn code from any screenshot into a clean snippet (on-device OCR) — [#34](https://github.com/glanceapphq/glanceapp/issues/34)
 
 ## Later
 
