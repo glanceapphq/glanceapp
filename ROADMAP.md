@@ -21,7 +21,6 @@ _Picking the next item from the list below._
 
 **Smarter**
 - [ ] Pin a screenshot on top of all windows — [#24](https://github.com/glanceapphq/glanceapp/issues/24)
-- [ ] Style presets you can save and reuse, with an optional watermark — [#25](https://github.com/glanceapphq/glanceapp/issues/25)
 
 **For developers**
 - [ ] Code snippets: paste code, get a beautiful image with syntax highlighting, themes and a window frame
@@ -29,6 +28,7 @@ _Picking the next item from the list below._
 
 ## Later
 
+- [ ] Style presets you can save and reuse, with an optional watermark
 - [ ] Scrolling capture for long pages
 - [ ] Screen recording to GIF / MP4
 - [ ] Device and browser mockups
