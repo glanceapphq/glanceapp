@@ -25,10 +25,14 @@ struct RenderedImage {
 /// native scale, so the output matches what's on screen pixel for pixel.
 struct RenderService {
     func render(_ model: EditorModel) throws -> RenderedImage {
-        let image = try renderImage(model)
+        try encode(try renderImage(model), size: model.canvasSize)
+    }
+
+    /// Encodes an already rendered composition; `size` is its size in points.
+    func encode(_ image: CGImage, size: CGSize) throws -> RenderedImage {
         let bitmap = NSBitmapImageRep(cgImage: image)
         // Point size sets the PNG's DPI, so Retina captures open at their on-screen size.
-        bitmap.size = model.canvasSize
+        bitmap.size = size
         guard let png = bitmap.representation(using: .png, properties: [:]) else {
             throw RenderError.encodingFailed
         }

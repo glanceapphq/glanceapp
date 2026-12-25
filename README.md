@@ -20,6 +20,7 @@
 - ✏️ **Markup tools** — arrows, lines, boxes, circles, a freehand pen, a highlighter, text, numbered steps, pixelation or blur for sensitive data, and a spotlight to dim everything else
 - 🛡️ **Hide sensitive data in one click** — emails, phone numbers, card numbers and API keys found on your Mac and pixelated
 - 🔤 **Copy text from anywhere** — select any area and its text lands on the clipboard, recognized on your Mac
+- 📌 **Pin on top** — keep a finished screenshot floating above every window while you work
 - 📋 **Copy or save** — Retina-resolution PNG to the clipboard or a folder you choose
 - 🕘 **Recent captures** — reopen any of your last 10 screenshots, annotations included
 - 🔒 **Private by design** — no accounts, no cloud, no network access
@@ -116,6 +117,16 @@
 - **Retina-sharp** — exports at the full resolution of your display, with correct DPI so images open at their on-screen size.
 - **Transparent PNGs** — choose the "None" background to keep transparency, shadow included.
 
+### Pin it on top
+
+**Keep a reference in sight: a design to match, an error to fix, numbers to copy into a form.**
+
+- **Pin (⇧⌘P)** — opens the finished image, exactly as it would be exported, in a window that floats above all others, in every Space and next to full-screen apps. The editor stays open.
+- **Move and resize** — drag anywhere on the pin to move it; pinch, scroll or drag its edges to resize it, always in proportion. It opens at its real size, or smaller to take up no more than 60% of the screen.
+- **Stays out of the way** — using a pin doesn't switch you away from the app you're working in.
+- **Right-click** for Copy, Save…, Open in Editor, Opacity (100%, 75%, 50%) and Close.
+- **As many as you need** — close each with the button that appears when you point at it, or click it and press **Esc** or **⌘W**. Pins are gone when you quit Glance.
+
 ### Pick up where you left off
 
 - **Recent Captures** — the menu bar keeps your last 10 screenshots with thumbnails. Pick one to reopen it with its annotations and style, exactly as you left it.
@@ -180,10 +191,20 @@ All of them can be changed or cleared in **Settings → Shortcuts**.
 | ⌘C | Copy to clipboard and close |
 | ⌥⌘C | Copy the text in the image |
 | ⇧⌘H | Hide sensitive data |
+| ⇧⌘P | Pin on top of all windows |
 | ⌘S | Save PNG and close |
 | ⌘+ / ⌘− / ⌘0 / ⌘1 | Zoom in / out / fit / actual size |
 | Esc | Deselect |
 | ⌘W | Close editor |
+
+### On a pinned screenshot
+
+| Shortcut | Action |
+|---|---|
+| Drag | Move |
+| Pinch, scroll or drag an edge | Resize |
+| Right-click | Copy, Save…, Open in Editor, Opacity, Close |
+| Esc or ⌘W | Close (click the pin first) |
 
 ---
 
@@ -229,13 +250,14 @@ screenshot-app/
 ├── Capture/     Capture modes and the coordinator that drives a capture
 ├── Selection/   Frozen-screen overlay: selection, window picking, loupe, snapping
 ├── Editor/      Editor window, canvas (zoom/pan), composition, annotations
+├── Pin/         Floating windows for pinned screenshots
 ├── Services/    Capture, render, export, permissions, hot keys, launch at login
 └── Settings/    Settings window and shortcut recorder
 
 GlanceTests/     XCTest unit tests (⌘U)
 ```
 
-**Tests:** press **⌘U** in Xcode or run `xcodebuild test -scheme screenshot-app -destination 'platform=macOS'`. They cover annotation editing and resizing, undo, text editing, selection snapping and cropping, canvas layout per aspect ratio, rendering, ellipses, lines and pen strokes (smoothing, simplification, hit testing, resizing), highlights, pixelation, blur and spotlights, the toolbar fitting the smallest window, opening images (DPI, orientation, clipboard), text recognition (coordinates, line order, on-device OCR), hot keys, preferences and capture history. Tests run inside the app as their host, which skips the menu bar item and global hot keys, and use throwaway defaults suites, so they never touch your settings.
+**Tests:** press **⌘U** in Xcode or run `xcodebuild test -scheme screenshot-app -destination 'platform=macOS'`. They cover annotation editing and resizing, undo, text editing, selection snapping and cropping, canvas layout per aspect ratio, rendering, ellipses, lines and pen strokes (smoothing, simplification, hit testing, resizing), highlights, pixelation, blur and spotlights, the toolbar fitting the smallest window, opening images (DPI, orientation, clipboard), text recognition (coordinates, line order, on-device OCR), pins (size, resizing, lifecycle), hot keys, preferences and capture history. Tests run inside the app as their host, which skips the menu bar item and global hot keys, and use throwaway defaults suites, so they never touch your settings.
 
 Design notes:
 
@@ -246,6 +268,7 @@ Design notes:
 - **Global hot keys use Carbon `RegisterEventHotKey`**: no Accessibility permission needed, and the key press isn't leaked to the frontmost app.
 - **Text recognition** (`TextRecognitionService`) returns each line with its box in screenshot points, for features beyond copying (auto-redaction, code from a screenshot). Vision's boxes are normalized with a bottom-left origin; convert them only through `TextRecognitionService.screenshotRect(fromNormalized:in:)`. The editor's Copy Text reads the rendered composition, not the original, so pixelated text stays hidden.
 - **Hide Sensitive Data** splits into a pure `SensitiveDataDetector` (string → match ranges; regexes, `NSDataDetector`, Luhn and an entropy check, no Vision, fully unit-tested) and `SensitiveDataHider`, which maps each match to a box through `RecognizedLine.bounds(of:)` (Vision's per-substring box, so only the match is hidden) and adds the areas with `EditorModel.hideAreas(_:)` as one undo step. It reads the original screenshot with language correction off, so keys and addresses aren't "corrected".
+- **Pins** are non-activating `NSPanel`s owned by `PinRegistry`, showing the bitmap from `RenderService`. `PinWindowController` keeps the scale itself, because AppKit rounds window sizes to whole points and small pinch steps would be lost.
 
 ### Releasing a DMG
 

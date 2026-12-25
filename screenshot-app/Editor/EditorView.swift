@@ -9,6 +9,7 @@ struct EditorActions {
     let save: () -> Void
     var copyText: () -> Void = {}
     var hideSensitiveData: () -> Void = {}
+    var pin: () -> Void = {}
 }
 
 /// Root view of the editor window: toolbar, zoomable canvas and inspector.
@@ -186,6 +187,11 @@ struct EditorToolbar: View {
 
             HStack(spacing: 8) {
                 // Labelled like Copy and Save: an icon alone was easy to miss.
+                Button("Pin", action: actions.pin)
+                    .buttonStyle(.bordered)
+                    .keyboardShortcut(unlessEditingText(KeyboardShortcut("p", modifiers: [.command, .shift])))
+                    .help("Pin the image on top of all windows (⇧⌘P)")
+
                 Button("Copy Text", action: actions.copyText)
                     .buttonStyle(.bordered)
                     .keyboardShortcut(unlessEditingText(KeyboardShortcut("c", modifiers: [.command, .option])))
