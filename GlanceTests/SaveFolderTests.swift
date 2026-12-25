@@ -66,4 +66,9 @@ final class SaveFolderTests: XCTestCase {
             guard case ExportError.saveFolderUnavailable = error else { return XCTFail("unexpected error: \(error)") }
         }
     }
+
+    func testSaveTooltipNamesTheFolderOnlyWhenChosen() {
+        XCTAssertEqual(EditorToolbar.saveHelp(folderTitle: "Desktop"), "Save as PNG to Desktop (⌘S)")
+        XCTAssertEqual(EditorToolbar.saveHelp(folderTitle: nil), "Save as PNG (⌘S)")
+    }
 }
