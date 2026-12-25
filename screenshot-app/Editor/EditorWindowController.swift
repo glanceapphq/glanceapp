@@ -7,10 +7,12 @@ import SwiftUI
 /// model are released and `onClose` lets the owner drop its reference.
 final class EditorWindowController: NSObject, NSWindowDelegate {
     /// Smallest window size; the toolbar must fit in this width (see `EditorToolbarTests`).
-    static let minimumSize = CGSize(width: 970, height: 400)
+    static let minimumSize = CGSize(width: 1020, height: 400)
 
     /// Called when the window closes, with the final edits, or `nil` if the user discarded them.
     var onClose: ((EditorDocument?) -> Void)?
+    /// Called with the rendered composition when the user pins it, and the screen the editor is on.
+    var onPin: ((Screenshot, NSScreen?) -> Void)?
 
     private let model: EditorModel
     private let renderService = RenderService()
@@ -121,6 +123,18 @@ final class EditorWindowController: NSObject, NSWindowDelegate {
         }
     }
 
+    /// Pins the rendered composition above all other windows. The editor stays open.
+    func pin() {
+        // End text editing first so text still being typed is committed and included.
+        window?.makeFirstResponder(nil)
+        do {
+            let image = try renderService.renderImage(model)
+            onPin?(Screenshot(image: image, scale: model.screenshot.scale), window?.screen)
+        } catch {
+            presentError(error)
+        }
+    }
+
     /// Saves the rendered composition as PNG and closes the editor.
     ///
     /// The first time (or when the folder is gone) the user picks the save folder in an
@@ -216,7 +230,8 @@ final class EditorWindowController: NSObject, NSWindowDelegate {
             copy: { [weak self] in self?.copy() },
             save: { [weak self] in self?.save() },
             copyText: { [weak self] in self?.copyText() },
-            hideSensitiveData: { [weak self] in self?.hideSensitiveData() }
+            hideSensitiveData: { [weak self] in self?.hideSensitiveData() },
+            pin: { [weak self] in self?.pin() }
         )
         let editor = NSHostingView(rootView: EditorView(model: model, actions: actions))
         editor.frame = background.bounds

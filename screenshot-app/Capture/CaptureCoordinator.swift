@@ -21,6 +21,8 @@ final class CaptureCoordinator {
     private var selection: SelectionOverlayController?
     /// Open editors by history entry, kept alive until their window closes.
     private var editors: [UUID: EditorWindowController] = [:]
+    /// Images pinned on top of all windows.
+    private let pins = PinRegistry()
     /// Guards against overlapping captures (e.g. a hot key pressed during selection).
     private var isBusy = false
     /// What the current capture is for.
@@ -29,6 +31,7 @@ final class CaptureCoordinator {
     init(permissions: PermissionService, history: CaptureHistory) {
         self.permissions = permissions
         self.history = history
+        pins.onOpenInEditor = { [weak self] pin in self?.openInEditor(pin) }
     }
 
     /// Lets the user pick an area or a window on any screen, and opens it in an editor.
@@ -52,13 +55,16 @@ final class CaptureCoordinator {
     }
 
     /// Opens a recent capture in an editor, or brings its editor forward if it's already open.
-    func reopen(_ id: UUID) {
+    /// - Returns: `false` if the capture is no longer in the history.
+    @discardableResult
+    func reopen(_ id: UUID) -> Bool {
         if let editor = editors[id] {
             editor.show(on: nil)
-            return
+            return true
         }
-        guard let entry = history.entry(id: id), let screenshot = entry.screenshot else { return }
+        guard let entry = history.entry(id: id), let screenshot = entry.screenshot else { return false }
         openEditor(for: entry, screenshot: screenshot, on: NSScreen.underMouse)
+        return true
     }
 
     // MARK: - Opening images
@@ -86,11 +92,24 @@ final class CaptureCoordinator {
     }
 
     /// Opens an image in an editor and records it in Recent Captures, exactly like a capture.
-    func open(_ screenshot: Screenshot, on screen: NSScreen? = NSScreen.underMouse) {
-        openEditor(for: history.add(screenshot), screenshot: screenshot, on: screen)
+    /// - Returns: The identifier of its history entry.
+    @discardableResult
+    func open(_ screenshot: Screenshot, on screen: NSScreen? = NSScreen.underMouse) -> UUID {
+        let entry = history.add(screenshot)
+        openEditor(for: entry, screenshot: screenshot, on: screen)
+        return entry.id
     }
 
     // MARK: - Private
+
+    /// Goes back to the capture a pin was made from, or opens the pinned image as a new
+    /// screenshot if that capture has left the history.
+    private func openInEditor(_ pin: PinWindowController) {
+        if !reopen(pin.captureID) {
+            // Remember the new entry, so using the command again doesn't add another.
+            pin.captureID = open(pin.image)
+        }
+    }
 
     /// Freezes every screen and lets the user pick an area or a window, for `destination`.
     private func select(for destination: CaptureDestination) {
@@ -205,6 +224,9 @@ final class CaptureCoordinator {
                 entry?.document = document
             }
             self?.editors[id] = nil
+        }
+        editor.onPin = { [weak self] image, screen in
+            self?.pins.pin(image, captureID: id, on: screen)
         }
         editors[id] = editor
         editor.show(on: screen)
