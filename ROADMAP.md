@@ -18,6 +18,7 @@ _Picking the next item from the list below._
 
 **Ready to post**
 - [ ] Drag the finished image out of the editor into any app — [#3](https://github.com/glanceapphq/glanceapp/issues/3)
+- [ ] Optional "Made with Glance" signature on exported images — [#35](https://github.com/glanceapphq/glanceapp/issues/35)
 
 **Smarter**
 - [ ] Pin a screenshot on top of all windows — [#24](https://github.com/glanceapphq/glanceapp/issues/24)
